@@ -1,6 +1,8 @@
 """MIRAI end-to-end test in headless Chrome (own static server + own Chrome profile).
 
   python scripts/test_app.py            # runs every check, writes screenshots to scripts/shots/
+  set MIRAI_EXE=desktop\release\win-unpacked\MIRAI.exe & python scripts/test_app.py
+                                        # the same checks inside the real Windows app, plus close/reopen
 """
 import os, sys, time, json, base64, shutil, subprocess, tempfile, urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -12,6 +14,8 @@ except Exception: pass
 
 PORT, CDP_PORT = 8130, 9280
 BASE = 'http://127.0.0.1:%d/app' % PORT
+APP_URL = BASE + '/index.html'
+EXE = os.environ.get('MIRAI_EXE')   # the packaged Windows app instead of Chrome
 CHROME = next(p for p in [r'C:\Program Files\Google\Chrome\Application\chrome.exe', r'C:\Program Files (x86)\Google\Chrome\Application\chrome.exe'] if os.path.exists(p))
 SHOTS = os.path.join(HERE, 'shots'); os.makedirs(SHOTS, exist_ok=True)
 
@@ -22,9 +26,21 @@ def ok(name, cond, info=''):
     else: failed += 1; print('  FAIL', name, '--', info)
 
 profile = tempfile.mkdtemp(prefix='mirai-chrome-')
+EXE_ENV = dict(os.environ, MIRAI_USER_DATA=os.path.join(profile, 'userdata'))   # a brand-new computer: the app's storage lives here
+def launch_exe():
+    return subprocess.Popen([EXE, '--remote-debugging-port=%d' % CDP_PORT], env=EXE_ENV, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+def page_target(timeout=30):
+    end = time.time() + timeout
+    while time.time() < end:
+        try:
+            for t in http_json(CDP_PORT, '/json/list'):
+                if t.get('type') == 'page' and t.get('url', '').startswith('file:'): return t
+        except Exception: pass
+        time.sleep(0.3)
+    raise RuntimeError('the app window never appeared')
 # The app is licensed: run it from the dev server (real license core, fake payment) and activate first.
 procs = [subprocess.Popen(['node', os.path.join(os.path.dirname(ROOT), 'server', 'dev-server.mjs'), str(PORT)], cwd=os.path.dirname(ROOT), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL),
-         subprocess.Popen([CHROME, '--headless=new', '--disable-gpu', '--no-first-run', '--user-data-dir=' + profile, '--remote-debugging-port=%d' % CDP_PORT, '--window-size=1366,860', 'about:blank'],
+         launch_exe() if EXE else subprocess.Popen([CHROME, '--headless=new', '--disable-gpu', '--no-first-run', '--user-data-dir=' + profile, '--remote-debugging-port=%d' % CDP_PORT, '--window-size=1366,860', 'about:blank'],
                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)]
 try:
     for _ in range(80):
@@ -38,8 +54,19 @@ try:
     key = api('/api/mirai-license?action=poll', {'orderId': order})['key']
     DEV = 'dev-test00000000000000'
     LIC_TOKEN = api('/api/mirai-license?action=activate', {'email': 'juan@example.com', 'key': key, 'deviceId': DEV})['token']
-    t = http_json(CDP_PORT, '/json/new?about:blank', method='PUT')
+    if EXE:
+        t = page_target(); APP_URL = t['url'].split('?')[0].split('#')[0]
+    else:
+        t = http_json(CDP_PORT, '/json/new?about:blank', method='PUT')
     c = CDP(t['webSocketDebuggerUrl']); c.sock.settimeout(60)
+    if EXE:
+        print('0. Fresh install of the real app')
+        c.send('Runtime.enable'); time.sleep(1.5)
+        first = c.eval("({lic:!!document.getElementById('licForm'), setup:!!document.getElementById('setupForm'), app:document.body.classList.contains('app'), keys:Object.keys(localStorage)})")
+        ok('a fresh install asks for a license key first (nothing else opens)', first['lic'] and not first['setup'] and not first['app'], first)
+        ok('a fresh install has no saved data at all', not [k for k in first['keys'] if k != 'mirai_device'], first['keys'])
+        if not first['lic'] or [k for k in first['keys'] if k != 'mirai_device']:
+            raise SystemExit('STOP: this window is not a clean test copy (it may be a real install). Nothing was changed.')
     c.send('Runtime.enable'); c.send('Page.enable'); c.send('Network.enable'); c.send('Network.setCacheDisabled', {'cacheDisabled': True})
     c.send('Emulation.setDeviceMetricsOverride', {'width': 1366, 'height': 860, 'deviceScaleFactor': 1, 'mobile': False})
     c.send('Page.addScriptToEvaluateOnNewDocument', {'source': "window.__errs=[];addEventListener('error',function(e){__errs.push(String(e.message||e))});addEventListener('unhandledrejection',function(e){__errs.push('rej '+String(e.reason))});window.print=function(){window.__printed=(window.__printed||0)+1;};window.prompt=function(){return 'Pastries';};" + "localStorage.setItem('mirai_device'," + json.dumps(DEV) + ");localStorage.setItem('mirai_license'," + json.dumps(LIC_TOKEN) + ");localStorage.setItem('mirai_lic_checked',String(Date.now()));"})
@@ -53,7 +80,7 @@ try:
     def js(expr): return c.eval('{' + expr + ' }')   # block scope: repeated `const` names never clash
 
     print('1. first run: setup starts empty, then sample data for the rest')
-    c.send('Page.navigate', {'url': BASE + '/index.html'})
+    c.send('Page.navigate', {'url': APP_URL})
     c.wait_for("document.readyState==='complete' && !!document.getElementById('setupForm')", 20)
     shot('01_setup.png')
     js("""(()=>{const f=document.getElementById('setupForm'); f.biz.value='Kape ni Juan'; f.owner.value='Juan'; f.contact.value='0917 123 4567'; f.pin.value='4321'; f.pin2.value='4321'; f.requestSubmit(); return 1})()""")
@@ -248,10 +275,29 @@ try:
 
     errs = js("window.__errs")
     ok('zero JS errors', not errs, errs)
+
+    if EXE:
+        print('12. Close the app and open it again (real Windows app)')
+        c.send('Emulation.clearDeviceMetricsOverride')
+        before = js("(()=>{const D=Store.data(); return {orders:D.orders.length, prods:D.products.length, exp:D.expenses.length, users:D.users.length, stock:D.stock.length, biz:D.settings.bizName, addr:D.settings.address}})()")
+        try: c.sock.close()
+        except Exception: pass
+        app = procs.pop(); subprocess.run(['taskkill', '/F', '/T', '/PID', str(app.pid)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(2)
+        procs.append(launch_exe())
+        t = page_target(); c = CDP(t['webSocketDebuggerUrl']); c.sock.settimeout(60); c.send('Runtime.enable')
+        c.wait_for("document.readyState==='complete' && typeof Store!=='undefined' && !!Store.data()", 30); time.sleep(1)
+        after = c.eval("(()=>{const D=Store.data(); return {orders:D.orders.length, prods:D.products.length, exp:D.expenses.length, users:D.users.length, stock:D.stock.length, biz:D.settings.bizName, addr:D.settings.address}})()")
+        ok('everything is still there after closing and reopening the app', after == before, {'before': before, 'after': after})
+        scr = c.eval("({lic:!!document.getElementById('licForm'), setup:!!document.getElementById('setupForm')})")
+        ok('license is remembered: no key asked again, no setup again', not scr['lic'] and not scr['setup'], scr)
+        shot_r = c.send('Page.captureScreenshot', {'format': 'png'}); open(os.path.join(SHOTS, '17_reopened.png'), 'wb').write(base64.b64decode(shot_r['data']))
 finally:
     for p in procs:
-        try: p.terminate(); p.wait(5)
+        try:
+            if EXE: subprocess.run(['taskkill', '/F', '/T', '/PID', str(p.pid)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            p.terminate(); p.wait(5)
         except Exception: pass
+    time.sleep(1)
     shutil.rmtree(profile, ignore_errors=True)
 print('\n%d pass, %d fail' % (passed, failed))
 sys.exit(1 if failed else 0)

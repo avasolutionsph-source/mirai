@@ -1,5 +1,5 @@
 /* MIRAI — store.js
- * All data lives in this browser (localStorage). No server, no account, works offline.
+ * All data lives on this device (a file in the Windows app, localStorage in a browser; see kv.js). No server, no account, works offline.
  * Every business rule that touches money or stock is here, so the screens stay thin.
  */
 window.Store = (function () {
@@ -63,24 +63,24 @@ window.Store = (function () {
         return d;
     }
     function load() {
-        try { var raw = localStorage.getItem(KEY); S = raw ? migrate(JSON.parse(raw)) : null; }
+        try { var raw = KV.get(KEY); S = raw ? migrate(JSON.parse(raw)) : null; }
         catch (e) { S = null; }
         return S;
     }
     function init() { S = blank(); return S; }
     function data() { return S; }
     function save() {
-        try {
-            localStorage.setItem(KEY, JSON.stringify(S));
-            snapshot();
-            return true;
-        } catch (e) {
-            if (window.UI) UI.toast('This device is out of storage. Download a backup, then remove old product photos.', 'error');
+        var ok = false;
+        try { ok = KV.set(KEY, JSON.stringify(S)); } catch (e) { ok = false; }
+        if (!ok) {
+            if (window.UI) UI.toast(KV.durable ? 'Could not save to this computer. Check free disk space, then try again.' : 'This device is out of storage. Download a backup, then remove old product photos.', 'error');
             return false;
         }
+        snapshot();
+        return true;
     }
     // Demo (`?demo=1`): its own storage slot, no daily copies, never touches the real data.
-    function useDemo() { DEMO = true; KEY = 'mirai_demo_v1'; try { localStorage.removeItem(KEY); } catch (e) {} }
+    function useDemo() { DEMO = true; KEY = 'mirai_demo_v1'; KV.remove(KEY); }
     function snapshot() {
         if (DEMO) return;
         var k = SNAP + dayKey();
@@ -114,7 +114,7 @@ window.Store = (function () {
     }
     function wipe() {
         try {
-            localStorage.removeItem(KEY);
+            KV.remove(KEY);
             snapshots().forEach(function (s) { localStorage.removeItem(s.key); });
             localStorage.removeItem('mirai_cart');
         } catch (e) {}

@@ -15,7 +15,7 @@
     "productName": "MIRAI",
     "copyright": "MIRAI Business Systems",
     "directories": { "output": "release", "buildResources": "build" },
-    "files": ["main.js", "app/**/*"],
+    "files": ["main.js", "preload.js", "app/**/*"],
     "asar": true,
     "compression": "maximum",
     "win": { "target": "nsis", "icon": "build/icon.ico", "artifactName": "MIRAI-Setup.${ext}" },

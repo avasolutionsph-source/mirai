@@ -14,11 +14,11 @@ window.License = (function () {
 
     function deviceId() {
         var d = null;
-        try { d = localStorage.getItem(DEVICE_KEY); } catch (e) {}
+        d = KV.get(DEVICE_KEY);
         if (!d || !/^[a-z0-9-]{16,64}$/i.test(d)) {
             var b = new Uint8Array(16); crypto.getRandomValues(b);
             d = 'dev-' + Array.prototype.map.call(b, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
-            try { localStorage.setItem(DEVICE_KEY, d); } catch (e) {}
+            KV.set(DEVICE_KEY, d);
         }
         return d;
     }
@@ -53,7 +53,7 @@ window.License = (function () {
     function check() {
         if (isDemo()) { info = { demo: true }; return Promise.resolve(info); }
         var t = null;
-        try { t = localStorage.getItem(TOKEN_KEY); } catch (e) {}
+        t = KV.get(TOKEN_KEY);
         return verify(t).then(function (p) { info = p; return p; });
     }
 
@@ -72,7 +72,7 @@ window.License = (function () {
         return api('activate', { email: email, key: key, deviceId: deviceId(), label: deviceLabel(), move: !!move }).then(function (r) {
             return verify(r.token).then(function (p) {
                 if (!p) throw new Error('The license server answered with a token this app cannot verify. Update MIRAI or contact support.');
-                try { localStorage.setItem(TOKEN_KEY, r.token); } catch (e) {}
+                KV.set(TOKEN_KEY, r.token);
                 info = p;
                 return { payload: p, moved: r.moved, movesLeft: r.movesLeft };
             });
@@ -129,7 +129,7 @@ window.License = (function () {
         }).catch(function () {});
     }
 
-    function deactivateHere() { try { localStorage.removeItem(TOKEN_KEY); } catch (e) {} info = null; }
+    function deactivateHere() { KV.remove(TOKEN_KEY); info = null; }
 
     return { check: check, screen: screen, recheck: recheck, info: function () { return info; }, isDemo: isDemo, deviceId: deviceId, deviceLabel: deviceLabel, verify: verify, deactivateHere: deactivateHere };
 })();

@@ -1,11 +1,11 @@
 /* MIRAI — offline cache. Bump VERSION whenever any file below changes. */
-var VERSION = 'mirai-v5';
+var VERSION = 'mirai-v6';
 var SHELL = [
-    './', './index.html', './manifest.json', './css/app.css?v=5', './images/icon.svg',
-    './js/config.js?v=5', './js/license.js?v=5', './js/brand.js?v=5', './js/store.js?v=5', './js/ui.js?v=5', './js/print.js?v=5', './js/app.js?v=5',
-    './js/views/dashboard.js?v=5', './js/views/pos.js?v=5', './js/views/transactions.js?v=5', './js/views/products.js?v=5',
-    './js/views/inventory.js?v=5', './js/views/expenses.js?v=5', './js/views/cash.js?v=5', './js/views/reports.js?v=5',
-    './js/views/users.js?v=5', './js/views/settings.js?v=5'
+    './', './index.html', './manifest.json', './css/app.css?v=6', './images/icon.svg',
+    './js/config.js?v=6', './js/kv.js?v=6', './js/license.js?v=6', './js/brand.js?v=6', './js/store.js?v=6', './js/ui.js?v=6', './js/print.js?v=6', './js/app.js?v=6',
+    './js/views/dashboard.js?v=6', './js/views/pos.js?v=6', './js/views/transactions.js?v=6', './js/views/products.js?v=6',
+    './js/views/inventory.js?v=6', './js/views/expenses.js?v=6', './js/views/cash.js?v=6', './js/views/reports.js?v=6',
+    './js/views/users.js?v=6', './js/views/settings.js?v=6'
 ];
 self.addEventListener('install', function (e) {
     e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));
