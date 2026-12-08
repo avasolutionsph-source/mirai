@@ -52,15 +52,15 @@ try:
     PAGES = [('features', 'Features', "document.querySelectorAll('.all-list li').length===14 && document.querySelectorAll('.frow img').length===4"),
              ('pricing', 'Pricing', "!!document.querySelector('.price-card [data-buy]')"),
              ('how-it-works', 'How it works', "document.querySelectorAll('.steps li').length===3"),
-             ('download', 'Download', "document.getElementById('dlZip').getAttribute('href').endsWith('/downloads/MIRAI.zip')"),
+             ('download', 'Download', "document.getElementById('dlZip').getAttribute('href').endsWith('/downloads/MIRAI.html')"),
              ('faq', 'FAQ', "document.querySelectorAll('.faq details').length>=7")]
     for url, label, cond in PAGES:
         go(BASE + '/' + url, "!!document.querySelector('.page-hero')")
         ok('%s: own page, its nav item marked, content present, no errors' % label, js("(document.querySelector('#navLinks a.on')||{}).textContent===%s && (%s) && !window.__errs.length" % (json.dumps(label), cond)), js("[(document.querySelector('#navLinks a.on')||{}).textContent, window.__errs]"))
         shot('20_%s.png' % url, full=True)
     go(BASE + '/', "!!document.querySelector('.hero')")
-    zipb = urllib.request.urlopen(BASE + '/downloads/MIRAI.zip').read()
-    ok('ZIP downloads and contains the app', zipb[:2] == b'PK' and len(zipb) > 50000, len(zipb))
+    one = urllib.request.urlopen(BASE + '/downloads/MIRAI.html').read().decode('utf-8')
+    ok('download is ONE html file with everything inside', one.startswith('<!doctype html>') and len(one) > 100000 and 'src="js/' not in one and 'License' in one, len(one))
 
     print('2. buy: email → QR → pay → key on screen + email')
     js("document.querySelector('.hero [data-buy]').click(); 1"); time.sleep(0.2)
@@ -143,11 +143,11 @@ try:
     ok('demo writes nothing into the real data slot', js("localStorage.getItem('mirai_data_v1')===null && !localStorage.getItem('mirai_license')"))
     shot('25_demo.png')
 
-    print('8. downloaded ZIP opened from disk (file://)')
-    tmp = tempfile.mkdtemp(prefix='mirai-zip-')
-    zipfile.ZipFile(os.path.join(ROOT, 'dist', 'site', 'downloads', 'MIRAI.zip')).extractall(tmp)
-    go(pathlib.Path(os.path.join(tmp, 'MIRAI', 'index.html')).as_uri(), "!!document.getElementById('licForm') || !!document.querySelector('.auth-card')")
-    ok('file:// copy shows the activation screen (signature check available offline)', js("!!document.getElementById('licForm') && !!(window.crypto&&crypto.subtle)"))
+    print('8. downloaded MIRAI.html opened from disk (file://)')
+    tmp = tempfile.mkdtemp(prefix='mirai-one-')
+    shutil.copy(os.path.join(ROOT, 'dist', 'site', 'downloads', 'MIRAI.html'), os.path.join(tmp, 'MIRAI.html'))
+    go(pathlib.Path(os.path.join(tmp, 'MIRAI.html')).as_uri(), "!!document.getElementById('licForm') || !!document.querySelector('.auth-card')")
+    ok('double-clicked MIRAI.html shows the activation screen (signature check works offline)', js("!!document.getElementById('licForm') && !!(window.crypto&&crypto.subtle)"))
     shutil.rmtree(tmp, ignore_errors=True)
 
     print('9. phone layout')
