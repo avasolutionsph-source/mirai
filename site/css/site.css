@@ -274,3 +274,160 @@ h1, h2, h3 { letter-spacing: -.02em; line-height: 1.15; }
 .rf-sum b { font-size: 24px; color: var(--green); }
 .rf-sum small { grid-column: 1 / -1; color: var(--muted); }
 .rf-err { color: var(--red); font-weight: 600; min-height: 1em; margin: 0 0 10px; }
+
+/* =====================================================================
+   Phones, tablets and iPhone/iPad
+   ===================================================================== */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { -webkit-tap-highlight-color: transparent; overflow-x: hidden; }
+a, button, summary, select, input, label { touch-action: manipulation; }
+img { max-width: 100%; }
+.wrap { padding-left: max(20px, env(safe-area-inset-left)); padding-right: max(20px, env(safe-area-inset-right)); }
+.nav { padding-top: env(safe-area-inset-top); }
+.foot { padding-bottom: calc(22px + env(safe-area-inset-bottom)); }
+.toast { bottom: calc(24px + env(safe-area-inset-bottom)); max-width: calc(100vw - 32px); text-align: center; }
+/* dialogs: centred when they fit, scroll from the top when they do not (landscape phones) */
+.dlg-wrap { display: flex; flex-direction: column; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+.dlg { margin: auto; flex: none; }
+.dlg input, .rf input, .rf select { font-size: 16px; }   /* 16px or more: iPhone does not zoom in on focus */
+.lk-tag { font-size: 11px; }
+@media (pointer: coarse) {
+    .dlg-x { width: 44px; height: 44px; top: 6px; right: 6px; font-size: 26px; }
+    .faq summary { min-height: 44px; display: flex; align-items: center; }
+    .foot nav { flex-wrap: wrap; gap: 4px 20px; }
+    .foot nav a { display: inline-block; padding: 11px 0; }
+    .nav-links a { min-height: 48px; display: flex; align-items: center; padding-left: 8px; padding-right: 8px; }
+    .logo { min-height: 44px; justify-content: center; }
+}
+@media (pointer: coarse) and (min-width: 761px) { .nav-links { gap: 10px; } }
+@media (max-width: 760px) {
+    .nav-links { top: calc(72px + env(safe-area-inset-top)); max-height: calc(100dvh - 72px - env(safe-area-inset-top)); overflow-y: auto; box-shadow: 0 18px 40px rgba(16, 18, 22, .12); }
+    .hero { padding: 36px 0 44px; }
+    .page-hero { padding: 40px 0 36px; }
+    .section { padding-top: 48px; }
+    .foot-row { flex-wrap: wrap; gap: 14px; }
+}
+@media (max-width: 480px) {
+    .offer { grid-template-columns: 1fr; gap: 14px; padding: 22px 18px; }
+    .offer h2 { font-size: 24px; }
+    .offer-m s { font-size: 32px; }
+    .offer-r .price { font-size: clamp(44px, 15vw, 58px); }
+    .offer-save { width: 96px; height: 96px; }
+    .price-card { padding: 24px 18px; }
+    .pc-price { flex-wrap: wrap; gap: 4px 12px; }
+    .pc-price b { font-size: clamp(44px, 14vw, 60px); }
+    .hero h1 { font-size: clamp(30px, 9vw, 40px); }
+    .cta-row { flex-direction: column; align-items: stretch; }
+    .rf { padding: 22px 16px; border-radius: 14px; }
+    .dlg { padding: 24px 18px 20px; }
+    .key-box { font-size: 18px; }
+}
+@media (max-width: 380px) {
+    .lk-tag { display: none; }
+    .nav-row { gap: 10px; }
+    .nav-row > .btn { padding: 0 12px; font-size: 14px; }
+    .lk .wordmark { height: 17px; }
+    .lk-kanji { font-size: 18px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+    .nav-row { height: 60px; }
+    .nav-links { top: calc(60px + env(safe-area-inset-top)); }
+    .hero { padding: 24px 0 32px; }
+}
+
+/* =====================================================================
+   Hinomaru intro: a red sun rises on white, the name arrives, and the page opens
+   through the sun like an iris. Plays once per visit (html.intro), never with Reduce Motion.
+   Pure CSS timing, so the page is never stuck behind it, and clicks pass through.
+   ===================================================================== */
+.hm { display: none; }
+html.intro .hm { display: grid; place-items: center; position: fixed; inset: 0; z-index: 200; background: #fff; pointer-events: none;
+    animation: hmOut .65s cubic-bezier(.76, 0, .24, 1) 1.3s forwards; }
+.hm-stage { position: relative; display: grid; place-items: center; width: 260px; height: 300px; }
+.hm-sun { width: 132px; height: 132px; border-radius: 50%; background: radial-gradient(circle at 38% 34%, #ef3b4b 0, #d32030 55%, #b01a28 100%);
+    box-shadow: 0 18px 50px rgba(211, 32, 48, .35); transform: scale(0); grid-area: 1 / 1; margin-bottom: 70px;
+    animation: hmSun .7s cubic-bezier(.2, 1.5, .4, 1) .05s forwards; }
+.hm-ring { width: 132px; height: 132px; border-radius: 50%; border: 2px solid #d32030; grid-area: 1 / 1; margin-bottom: 70px; opacity: 0;
+    animation: hmRing 1s cubic-bezier(.2, .7, .2, 1) .35s; }
+.hm-ring.r2 { animation-delay: .6s; }
+.hm-word { grid-area: 1 / 1; margin-top: 150px; display: flex; align-items: center; gap: 10px; }
+.hm-w { font-weight: 900; font-size: 26px; color: #111214; letter-spacing: .7em; opacity: 0; margin-right: -.18em;
+    animation: hmWord .7s cubic-bezier(.16, 1, .3, 1) .45s forwards; }
+.hm-k { font-family: var(--cjk); background: #d32030; color: #fff; font-weight: 700; font-size: 15px; padding: 5px 7px; border-radius: 2px; opacity: 0; transform: translateY(8px) scale(.8);
+    animation: hmKanji .45s cubic-bezier(.2, 1.4, .4, 1) .75s forwards; }
+.hm-line { grid-area: 1 / 1; margin-top: 222px; width: 120px; height: 2px; background: #eceef1; overflow: hidden; border-radius: 2px; }
+.hm-line i { display: block; height: 100%; width: 100%; background: #d32030; transform: scaleX(0); transform-origin: left; animation: hmLine .8s cubic-bezier(.6, 0, .2, 1) .4s forwards; }
+@keyframes hmSun { to { transform: scale(1); } }
+@keyframes hmRing { 0% { opacity: .7; transform: scale(1); } 100% { opacity: 0; transform: scale(2.6); } }
+@keyframes hmWord { to { opacity: 1; letter-spacing: .18em; } }
+@keyframes hmKanji { to { opacity: 1; transform: none; } }
+@keyframes hmLine { to { transform: scaleX(1); } }
+@keyframes hmOut { 0% { clip-path: circle(85% at 50% calc(50% - 35px)); } 99% { clip-path: circle(0% at 50% calc(50% - 35px)); visibility: visible; } 100% { clip-path: circle(0% at 50% calc(50% - 35px)); visibility: hidden; } }
+
+/* =====================================================================
+   Page motion (html.anim only)
+   ===================================================================== */
+html.anim { --hd: .05s; }
+html.anim.intro { --hd: 1.45s; }   /* the hero waits for the iris */
+html.anim .hero-copy > *, html.anim .hero-shot, html.anim .page-hero .wrap > * { opacity: 0; animation: rise .9s cubic-bezier(.16, 1, .3, 1) forwards; }
+html.anim .hero-copy > :nth-child(1), html.anim .page-hero .wrap > :nth-child(1) { animation-delay: var(--hd); }
+html.anim .hero-copy > :nth-child(2), html.anim .page-hero .wrap > :nth-child(2) { animation-delay: calc(var(--hd) + .08s); }
+html.anim .hero-copy > :nth-child(3), html.anim .page-hero .wrap > :nth-child(3) { animation-delay: calc(var(--hd) + .16s); }
+html.anim .hero-copy > :nth-child(4) { animation-delay: calc(var(--hd) + .24s); }
+html.anim .hero-copy > :nth-child(5) { animation-delay: calc(var(--hd) + .32s); }
+html.anim .hero-shot { animation: riseShot 1.1s cubic-bezier(.16, 1, .3, 1) calc(var(--hd) + .15s) forwards; }
+html.anim .hero .jp::after, html.anim .page-hero h1::after { transform: scaleX(0); transform-origin: left; animation: grow .8s cubic-bezier(.16, 1, .3, 1) calc(var(--hd) + .35s) forwards; }
+@keyframes rise { from { opacity: 0; transform: translate3d(0, 22px, 0); } to { opacity: 1; transform: none; } }
+@keyframes riseShot { from { opacity: 0; transform: translate3d(0, 30px, 0) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes grow { to { transform: scaleX(1); } }
+
+/* rising sun behind every page title */
+.page-hero { position: relative; overflow: hidden; }
+.page-hero::before { content: ""; position: absolute; width: 340px; height: 340px; right: -60px; top: 50%; border-radius: 50%;
+    background: radial-gradient(circle at 40% 35%, rgba(239, 59, 75, .55), rgba(211, 32, 48, .22) 55%, rgba(211, 32, 48, 0) 72%); transform: translateY(-30%); pointer-events: none; }
+.page-hero .wrap { position: relative; }
+html.anim .page-hero::before { opacity: 0; animation: sunUp 1.6s cubic-bezier(.16, 1, .3, 1) calc(var(--hd) + .1s) forwards; }
+@keyframes sunUp { from { opacity: 0; transform: translateY(10%); } to { opacity: 1; transform: translateY(-30%); } }
+@media (max-width: 760px) { .page-hero::before { width: 220px; height: 220px; right: -70px; } }
+
+/* scroll reveal (site.js tags elements .rv and adds .in when they come into view) */
+html.anim .rv { opacity: 0; transform: translate3d(0, 28px, 0); }
+html.anim .rv.in { opacity: 1; transform: none; transition: opacity .7s ease, transform .9s cubic-bezier(.16, 1, .3, 1); transition-delay: var(--rd, 0s); }
+
+/* buttons: lift, press, and a light sweep on the red ones */
+.btn { transition: background .15s, transform .18s cubic-bezier(.2, .7, .2, 1), box-shadow .18s; }
+.btn:active { transform: scale(.97); }
+.btn-red { position: relative; overflow: hidden; }
+.btn-red::after { content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .35), transparent); transform: skewX(-18deg); pointer-events: none; }
+@media (hover: hover) {
+    .btn:hover { transform: translateY(-2px); }
+    .btn-red:hover { box-shadow: 0 10px 24px rgba(211, 32, 48, .32); }
+    .btn-red:hover::after { animation: sweep .8s ease; }
+    .feat, .info, .frow-img img, .price-card { transition: transform .35s cubic-bezier(.2, .7, .2, 1), box-shadow .35s; }
+    .info:hover, .feat:hover { transform: translateY(-4px); box-shadow: 0 16px 36px rgba(16, 18, 22, .08); }
+}
+@keyframes sweep { to { left: 130%; } }
+/* the nav gets a soft shadow once you scroll */
+.nav { transition: box-shadow .25s; }
+.nav.scrolled { box-shadow: 0 6px 24px rgba(16, 18, 22, .08); }
+/* the mobile menu slides down */
+@media (max-width: 760px) {
+    html.anim body.menu-open .nav-links { animation: menuIn .28s cubic-bezier(.16, 1, .3, 1); }
+    .menu-btn span { transition: transform .25s, opacity .2s; }
+    body.menu-open .menu-btn span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+    body.menu-open .menu-btn span:nth-child(2) { opacity: 0; }
+    body.menu-open .menu-btn span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+}
+@keyframes menuIn { from { opacity: 0; transform: translateY(-10px); } }
+/* dialogs pop in */
+html.anim .dlg-wrap:not([hidden]) { animation: fadeIn .2s ease; }
+html.anim .dlg-wrap:not([hidden]) .dlg { animation: pop .35s cubic-bezier(.2, 1.2, .4, 1); }
+@keyframes fadeIn { from { opacity: 0; } }
+@keyframes pop { from { opacity: 0; transform: translateY(16px) scale(.97); } }
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+    .hm { display: none !important; }
+    html .rv, html .hero-copy > *, html .hero-shot, html .page-hero .wrap > * { opacity: 1 !important; transform: none !important; }
+}

@@ -6,14 +6,33 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>MIRAI Business Systems — POS for cafés and restaurants, ₱499 lifetime</title>
     <meta name="description" content="Offline POS, inventory, expenses, cash drawer and sales reports for Filipino cafés and restaurants. Pay once ₱499, no monthly fees.">
-    <meta name="theme-color" content="#111214">
+    <meta name="theme-color" content="#ffffff">
+    <meta name="format-detection" content="telephone=no">
+    <meta name="apple-mobile-web-app-title" content="MIRAI">
+    <link rel="apple-touch-icon" href="app/images/icon-192.png">
     <meta property="og:title" content="MIRAI — Stop paying monthly for your business software">
     <meta property="og:description" content="Offline POS for cafés and restaurants. ₱499 one-time, lifetime license.">
     <meta property="og:image" content="img/hero-photo.jpg">
     <link rel="icon" href="img/icon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="css/site.css?v=2">
+    <link rel="stylesheet" href="css/site.css?v=3">
+    <script>
+    /* Motion: the Hinomaru intro plays once per visit; everything stays still for "Reduce Motion" and for tests. */
+    (function (d) {
+        var still = window.__noAnim || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), seen = false;
+        try { seen = sessionStorage.getItem('mirai_intro') === '1'; } catch (e) {}
+        d.className += still ? ' still' : ' anim' + (seen ? '' : ' intro');
+    })(document.documentElement);
+    </script>
 </head>
 <body>
+<div class="hm" id="hm" aria-hidden="true">
+    <div class="hm-stage">
+        <div class="hm-ring"></div><div class="hm-ring r2"></div>
+        <div class="hm-sun"></div>
+        <div class="hm-word"><span class="hm-w">MIRAI</span><span class="hm-k">未来</span></div>
+        <div class="hm-line"><i></i></div>
+    </div>
+</div>
 <header class="nav">
     <div class="wrap nav-row">
         <a href="/" class="logo" aria-label="MIRAI home"><span id="logoMark"></span></a>
@@ -157,6 +176,6 @@
 <div class="toast" id="toast" hidden></div>
 <script src="js/config.js?v=1"></script>
 <script src="app/js/brand.js?v=4"></script>
-<script src="js/site.js?v=2"></script>
+<script src="js/site.js?v=3"></script>
 </body>
 </html>

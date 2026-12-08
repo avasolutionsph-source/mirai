@@ -34,7 +34,7 @@ ipcMain.on('mirai-disk', (e, op, name, value) => {
 function create() {
     win = new BrowserWindow({
         width: 1366, height: 860, minWidth: 900, minHeight: 600,
-        title: 'MIRAI', backgroundColor: '#111214', autoHideMenuBar: true, show: false,
+        title: 'MIRAI', backgroundColor: '#ffffff', autoHideMenuBar: true, show: false,
         icon: path.join(__dirname, 'app', 'images', 'icon-512.png'),
         webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false }
     });

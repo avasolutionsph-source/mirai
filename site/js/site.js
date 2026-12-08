@@ -179,4 +179,33 @@
                 .then(function () { go.disabled = false; go.textContent = 'Email me the confirmation link'; });
         });
     })();
+
+    // ---------------------------------------------------------------- motion
+    (function () {
+        var root = document.documentElement;
+        if (root.classList.contains('intro')) {
+            try { sessionStorage.setItem('mirai_intro', '1'); } catch (e) {}
+            setTimeout(function () { var h = $('#hm'); if (h && h.parentNode) h.parentNode.removeChild(h); root.classList.remove('intro'); }, 2100);
+        }
+        var nav = $('.nav');
+        var onScroll = function () { if (nav) nav.classList.toggle('scrolled', window.scrollY > 8); };
+        window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
+        if (!root.classList.contains('anim') || !('IntersectionObserver' in window)) return;
+        // Cards and blocks rise into view as you scroll; siblings follow each other a beat apart.
+        var SEL = ['.offer', '.sec-head', '.feat', '.frow', '.info', '.price-card', '.faq details', '.steps li', '.why-grid > *', '.all-list li',
+            '.dl-grid > *', '.guarantee .g-row', '.cta-band', '.rf', '.price-grid > *', '.checks li'].join(',');
+        var els = $$(SEL).filter(function (el) { return !el.closest('.hero') && !el.closest('.page-hero') && !el.closest('.dlg'); });
+        var vh = window.innerHeight;
+        els.forEach(function (el) {
+            if (el.parentElement && el.parentElement.closest('.rv')) return;    // a parent already moves
+            if (el.getBoundingClientRect().top < vh * 0.92) return;              // already on screen: leave it be
+            var sibs = Array.prototype.filter.call(el.parentElement.children, function (x) { return x.matches(SEL); });
+            el.style.setProperty('--rd', Math.min(sibs.indexOf(el), 5) * 0.07 + 's');
+            el.classList.add('rv');
+        });
+        var io = new IntersectionObserver(function (entries) {
+            entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+        }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+        $$('.rv').forEach(function (el) { io.observe(el); });
+    })();
 })();

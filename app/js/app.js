@@ -21,6 +21,18 @@ window.App = (function () {
     };
 
     // --------------------------------------------------------------- boot
+    // The splash (red sun) fades away; on a cold start it stays long enough to be seen, never longer.
+    var bootAt = Date.now();
+    function hideBoot() {
+        var b = document.getElementById('boot');
+        if (!b) return;
+        var still = window.__noAnim || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+        var wait = still ? 0 : Math.max(0, 650 - (Date.now() - bootAt));
+        setTimeout(function () {
+            b.classList.add('out');
+            setTimeout(function () { if (b.parentNode) b.parentNode.removeChild(b); }, still ? 0 : 380);
+        }, wait);
+    }
     function boot() {
         screen = document.getElementById('screen');
         Store.load();
@@ -28,14 +40,12 @@ window.App = (function () {
             navigator.serviceWorker.register('sw.js').catch(function () {});
         }
         License.check().then(function (lic) {
-            var b = document.getElementById('boot');
-            if (b) b.parentNode.removeChild(b);
+            hideBoot();
             if (lic && lic.demo) return demo();
             if (!lic) return License.screen(screen, function () { start(); });
             start();
         }, function () {
-            var b = document.getElementById('boot');
-            if (b) b.parentNode.removeChild(b);
+            hideBoot();
             screen.innerHTML = '<div class="auth-wrap"><div class="auth-card"><h2>Open MIRAI from its own address</h2><p class="muted">This browser blocks the security check MIRAI needs here. Open the app from its website, from the installed app, or by double-clicking index.html.</p></div></div>';
         });
     }
@@ -204,6 +214,7 @@ window.App = (function () {
         UI.$('#topRight').innerHTML = '';
         var page = UI.$('#page');
         page.className = 'page page-' + id;
+        page.style.animation = 'none'; void page.offsetWidth; page.style.animation = '';   // replay the page-in motion
         page.innerHTML = '';
         v.render(page, UI.$('#topRight'));
         drawNav();
