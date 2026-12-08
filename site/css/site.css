@@ -431,3 +431,14 @@ html.anim .dlg-wrap:not([hidden]) .dlg { animation: pop .35s cubic-bezier(.2, 1.
     .hm { display: none !important; }
     html .rv, html .hero-copy > *, html .hero-shot, html .page-hero .wrap > * { opacity: 1 !important; transform: none !important; }
 }
+
+/* ---- legal text (Terms & Privacy) + download checksum ---- */
+.legal { max-width: 780px; }
+.legal h2 { font-size: 22px; margin: 34px 0 10px; scroll-margin-top: 90px; }
+.legal h2:first-child { margin-top: 0; }
+.legal p, .legal li { line-height: 1.65; color: #33363c; }
+.legal ul { padding-left: 20px; }
+.legal .box { border: 1px solid var(--line); border-left: 4px solid var(--red); border-radius: 10px; padding: 14px 18px; background: #fafafa; }
+.legal .upd { color: #6b7078; font-size: 14px; }
+.sha { margin-top: 18px; overflow-wrap: anywhere; }
+.sha code { font-size: 12px; }

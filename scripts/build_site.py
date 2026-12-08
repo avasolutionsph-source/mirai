@@ -13,8 +13,21 @@ shutil.rmtree(OUT, ignore_errors=True)
 shutil.copytree(os.path.join(ROOT, 'site'), OUT, ignore=shutil.ignore_patterns('src'))
 shutil.copytree(os.path.join(ROOT, 'app'), os.path.join(OUT, 'app'))
 
-# Netlify: never cache the license-sensitive config / service worker for long
-open(os.path.join(OUT, '_headers'), 'w').write('/app/sw.js\n  Cache-Control: no-cache\n/app/js/config.js\n  Cache-Control: no-cache\n/js/config.js\n  Cache-Control: no-cache\n')
+# Netlify headers: security for every page (the dev server reads the same file, so tests run under it),
+# and never cache the license-sensitive config / service worker for long.
+CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://wclxeglgxblfxfykhzrg.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+SECURITY = {
+    'Content-Security-Policy': CSP,
+    'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), browsing-topics=()',
+    'Cross-Origin-Opener-Policy': 'same-origin',
+}
+h = '/*\n' + ''.join('  %s: %s\n' % kv for kv in SECURITY.items())
+h += '/app/sw.js\n  Cache-Control: no-cache\n/app/js/config.js\n  Cache-Control: no-cache\n/js/config.js\n  Cache-Control: no-cache\n'
+open(os.path.join(OUT, '_headers'), 'w').write(h)
 exe = os.path.join(OUT, 'downloads', 'MIRAI-Setup.exe')
 n = sum(len(f) for _, _, f in os.walk(OUT))
 print('built', OUT, n, 'files; Windows app', os.path.getsize(exe) if os.path.exists(exe) else 'MISSING', 'bytes')

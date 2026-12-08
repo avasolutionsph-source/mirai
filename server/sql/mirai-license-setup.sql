@@ -68,11 +68,32 @@ create index if not exists mirai_refunds_order_idx on public.mirai_refunds (orde
 -- at most one refund in flight or done per order
 create unique index if not exists mirai_refunds_one_per_order on public.mirai_refunds (order_id) where status in ('sending','sent','failed');
 
+-- Per-caller request limits (bucket = action + hash of the caller IP; raw IPs are never stored).
+create table if not exists public.mirai_rate (
+    bucket text primary key,
+    hits integer not null default 0,
+    window_start timestamptz not null default now()
+);
+create or replace function public.mirai_rate_hit(p_bucket text, p_max integer, p_window_seconds integer)
+returns boolean language plpgsql security definer set search_path = public as $$
+declare n integer;
+begin
+    insert into mirai_rate as r (bucket, hits, window_start) values (p_bucket, 1, now())
+    on conflict (bucket) do update set
+        hits = case when r.window_start < now() - make_interval(secs => p_window_seconds) then 1 else r.hits + 1 end,
+        window_start = case when r.window_start < now() - make_interval(secs => p_window_seconds) then now() else r.window_start end
+    returning hits into n;
+    if random() < 0.01 then delete from mirai_rate where window_start < now() - interval '2 days'; end if;
+    return n <= p_max;
+end $$;
+revoke all on function public.mirai_rate_hit(text, integer, integer) from public, anon, authenticated;
+
 alter table public.mirai_orders enable row level security;
 alter table public.mirai_licenses enable row level security;
 alter table public.mirai_activations enable row level security;
 alter table public.mirai_refunds enable row level security;
-revoke all on public.mirai_orders, public.mirai_licenses, public.mirai_activations, public.mirai_refunds from anon, authenticated;
+alter table public.mirai_rate enable row level security;
+revoke all on public.mirai_orders, public.mirai_licenses, public.mirai_activations, public.mirai_refunds, public.mirai_rate from anon, authenticated;
 
 -- Handy views for the owner (SQL editor only):
 --   select o.created_at, o.email, o.status, l.key from mirai_orders o left join mirai_licenses l on l.order_id = o.id order by o.created_at desc;

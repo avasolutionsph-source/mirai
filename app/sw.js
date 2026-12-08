@@ -1,5 +1,5 @@
 /* MIRAI — offline cache. Bump VERSION whenever any file below changes. */
-var VERSION = 'mirai-v7';
+var VERSION = 'mirai-v8';
 var SHELL = [
     './', './index.html', './manifest.json', './css/app.css?v=7', './images/icon.svg',
     './js/config.js?v=7', './js/kv.js?v=7', './js/license.js?v=7', './js/brand.js?v=7', './js/store.js?v=7', './js/ui.js?v=7', './js/print.js?v=7', './js/app.js?v=7',

@@ -51,14 +51,16 @@ window.App = (function () {
     }
 
     // The licensed start: setup on first run, else sign in. The license is re-checked online once a day.
+    function licenseLost(why) {
+        UI.closeAll();
+        UI.toast(why === 'revoked' ? 'This MIRAI license is no longer active.' : 'This license is now active on another device.', 'error');
+        App.user = null; forget();
+        License.screen(screen, function () { start(); });
+    }
     function start() {
+        if (License.mustCheck()) return License.gate(screen, start, licenseLost);
         Store.load();
-        License.recheck(function (why) {
-            UI.closeAll();
-            UI.toast(why === 'revoked' ? 'This MIRAI license is no longer active.' : 'This license is now active on another device.', 'error');
-            App.user = null; forget();
-            License.screen(screen, function () { start(); });
-        });
+        License.recheck(licenseLost);
         if (!Store.data() || !Store.data().users.length) return setup();
         var sid = null;
         try { sid = sessionStorage.getItem('mirai_user'); } catch (e) {}

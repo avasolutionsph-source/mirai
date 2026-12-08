@@ -7,7 +7,7 @@
 //   MIRAI_SITE_URL, MIRAI_APP_URL, MIRAI_SUPPORT_EMAIL, MIRAI_ALLOWED_ORIGINS (comma list)
 //   MIRAI_PRICE_CENTAVOS (default 49900), MIRAI_SELF_MOVES (default 0: a key never moves by itself; support frees it — see sql/mirai-license-setup.sql)
 import { NextPayClient } from "../_shared/nextpay.ts";
-import { createService, HttpError, makeSigner, restDb, resendMailer } from "./core.js";
+import { createService, HttpError, makeSigner, restDb, restRate, resendMailer } from "./core.js";
 
 const env = (k: string, d = "") => Deno.env.get(k) ?? d;
 const ORIGINS = env("MIRAI_ALLOWED_ORIGINS").split(",").map((s) => s.trim()).filter(Boolean);
@@ -19,6 +19,7 @@ async function service() {
     const account = NextPayClient.accountIdFromEnv();
     svc = createService({
         db: restDb(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY")),
+        rate: restRate(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY")),
         payments: {
             create: (a: { externalId: string; amountCentavos: number; expiresInSeconds: number; metadata: Record<string, unknown> }) =>
                 np.createPaymentIntent({ accountId: account, ...a }),
@@ -61,8 +62,13 @@ Deno.serve(async (req) => {
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
     if (req.method !== "POST") return new Response(JSON.stringify({ error: "method" }), { status: 405, headers: h });
     try {
-        const body = await req.json().catch(() => ({}));
-        const out = await (await service()).handle(action, body);
+        const raw = await req.text();
+        if (raw.length > 8192) return new Response(JSON.stringify({ error: "too_big" }), { status: 413, headers: h });
+        let body: unknown = {};
+        try { body = raw ? JSON.parse(raw) : {}; } catch { body = {}; }
+        if (!body || typeof body !== "object" || Array.isArray(body)) body = {};
+        const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || req.headers.get("x-real-ip") || "unknown";
+        const out = await (await service()).handle(action, body, { ip });
         return new Response(JSON.stringify(out), { status: 200, headers: h });
     } catch (e) {
         const he = e instanceof HttpError ? e : null;

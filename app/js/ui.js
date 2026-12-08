@@ -117,9 +117,22 @@ window.UI = (function () {
     };
 
     // PIN pad. roles: which roles may answer (e.g. ['owner'] for an override).
+    // Wrong PINs: after 5 in a row the pad locks for 30 s, then 60 s, 2 min… (max 15 min) per further miss.
+    // Kept in the app's storage, so closing the app or reloading does not reset it. A right PIN clears it.
+    var PIN_LOCK = 'mirai_pin_lock';
+    function pinLock() { try { return JSON.parse(KV.get(PIN_LOCK) || '{}') || {}; } catch (e) { return {}; } }
+    function pinLockLeft() { var s = pinLock(); return Math.max(0, Math.min((s.until || 0) - Date.now(), (s.secs || 0) * 1000)); }
+    function pinMiss() {
+        var s = pinLock(); s.n = (s.n || 0) + 1;
+        if (s.n >= 5) { s.secs = Math.min(900, 30 * Math.pow(2, s.n - 5)); s.until = Date.now() + s.secs * 1000; }
+        KV.set(PIN_LOCK, JSON.stringify(s));
+    }
+    function pinGood() { if (KV.get(PIN_LOCK)) KV.remove(PIN_LOCK); }
+    UI.pinLockLeft = pinLockLeft;
+
     UI.pinPad = function (title, hint, roles, user) {
         return new Promise(function (resolve) {
-            var pin = '', done = false;
+            var pin = '', done = false, tick = null;
             var keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'back', '0', 'ok'];
             var m = UI.modal({
                 title: title, size: 'sm', noFocus: true,
@@ -128,9 +141,18 @@ window.UI = (function () {
                     '<div class="pin-pad">' + keys.map(function (k) {
                         return '<button type="button" class="pin-key' + (k.length > 1 ? ' pin-fn' : '') + (k === 'ok' ? ' pin-ok' : '') + '" data-k="' + k + '">' + (k === 'back' ? '⌫' : (k === 'ok' ? 'OK' : k)) + '</button>';
                     }).join('') + '</div>',
-                onClose: function () { if (!done) resolve(null); }
+                onClose: function () { clearInterval(tick); if (!done) resolve(null); }
             });
             var dots = m.el.querySelector('[data-dots]'), err = m.el.querySelector('[data-err]');
+            function showLock() {
+                var left = pinLockLeft(), keys = UI.$$('[data-k]', m.el);
+                keys.forEach(function (b) { b.disabled = left > 0; });
+                if (!left) { clearInterval(tick); tick = null; if (err.hasAttribute('data-lock')) { err.removeAttribute('data-lock'); err.textContent = ''; } return; }
+                var sec = Math.ceil(left / 1000);
+                err.setAttribute('data-lock', '1');
+                err.textContent = 'Too many wrong PINs. Try again in ' + Math.floor(sec / 60) + ':' + ('0' + sec % 60).slice(-2) + '.';
+                if (!tick) tick = setInterval(showLock, 500);
+            }
             var want = user && user.pinLen ? user.pinLen : 0;   // known length = check automatically
             function draw() {
                 var n = Math.max(want || 4, pin.length), h = '';
@@ -138,16 +160,19 @@ window.UI = (function () {
                 dots.innerHTML = h;
             }
             function wrong() {
+                pinMiss();
                 err.textContent = 'Wrong PIN';
                 dots.classList.add('shake'); setTimeout(function () { dots.classList.remove('shake'); }, 400);
                 pin = ''; draw();
+                if (pinLockLeft()) showLock();
             }
             function tryPin(final) {
                 var u = user ? (Store.checkPin(user, pin) ? user : null) : Store.userByPin(pin, roles);
-                if (u) { done = true; m.close(); resolve(u); return; }
+                if (u) { pinGood(); done = true; m.close(); resolve(u); return; }
                 if (final || pin.length >= 6 || (want && pin.length >= want)) wrong();
             }
             function press(k) {
+                if (pinLockLeft()) { showLock(); return; }
                 err.textContent = '';
                 if (k === 'back') { pin = pin.slice(0, -1); draw(); return; }
                 if (k === 'ok') { if (pin.length) tryPin(true); return; }
@@ -164,6 +189,7 @@ window.UI = (function () {
             m.el.setAttribute('tabindex', '-1');
             m.el.focus();
             draw();
+            showLock();
         });
     };
 

@@ -31,6 +31,10 @@ export function fakePayouts(opts = {}) {
         }
     };
 }
+export function memRate() {
+    const B = new Map();
+    return { B, async hit(bucket, max, win) { const now = Date.now(), b = B.get(bucket); if (!b || now - b.at > win * 1000) { B.set(bucket, { at: now, n: 1 }); return 1 <= max; } b.n++; return b.n <= max; } };
+}
 export function fakePayments() {
     const I = new Map();
     const qr = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 29 29" shape-rendering="crispEdges"><rect width="29" height="29" fill="#fff"/>' +

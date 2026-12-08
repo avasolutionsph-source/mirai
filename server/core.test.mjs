@@ -1,6 +1,6 @@
 // node server/core.test.mjs — license service rules, with the in-memory db and fake NextPay.
 import { createService, makeSigner, normKey, newKey, KEY_ALPHABET } from './supabase/functions/mirai-license/core.js';
-import { memDb, fakePayments, fakePayouts } from './fakes.mjs';
+import { memDb, fakePayments, fakePayouts, memRate } from './fakes.mjs';
 
 let pass = 0, fail = 0;
 const ok = (n, c, info) => { if (c) { pass++; console.log('  PASS', n); } else { fail++; console.log('  FAIL', n, '--', JSON.stringify(info)); } };
@@ -165,6 +165,32 @@ console.log('refunds: 30 days, ₱150 fee, email-confirmed, one payout, license 
     const r = await svc.handle('refund_confirm', { token: t2 });
     ok('payout fails: customer told, license still works, support emailed', r.status === 'failed' && !db.T.mirai_licenses[0].revoked && db.T.mirai_orders[0].status === 'paid' && mails.some((m) => m.to === 'support@mirai.example' && /ACTION/.test(m.subject)), r);
     ok('no second automatic try after a failure', await rejects(svc.handle('refund_request', { email: 'f@x.com', key, bankCode: 'BOPIPHMMXXX', accountName: 'Fe Cruz', accountNumber: '1234567890' }), 'in_progress'));
+}
+
+console.log('status: signed check note');
+{
+    const { db, pay, svcP } = setup(); const svc = await svcP;
+    const s = await svc.handle('start', { email: 'n@x.com' }); pay.pay(s.orderId);
+    const key = (await svc.handle('poll', { orderId: s.orderId })).key;
+    const t = await svc.handle('activate', { email: 'n@x.com', key, deviceId: 'dev-note0000000000000' });
+    const lic = (await verify(t.token)).lic;
+    const st = await svc.handle('status', { lic, dev: 'dev-note0000000000000' });
+    const p = st.proof && await verify(st.proof);
+    ok('active status carries a signed note (v2, this license + device, server time)', st.active && p && p.v === 2 && p.t === 'chk' && p.lic === lic && p.dev === 'dev-note0000000000000' && Math.abs(p.at - Date.now() / 1000) < 5, p);
+    ok('other device: no note', (await svc.handle('status', { lic, dev: 'dev-other000000000000' })).proof === undefined);
+}
+
+console.log('per-caller limits');
+{
+    const db = memDb(), pay = fakePayments(), rate = memRate();
+    const svc = await makeSigner(priv).then((sign) => createService({ db, payments: pay, rate, mailer: { async send() {} }, sign, config: { appUrl: 'https://x/app/', siteUrl: 'https://x/' } }));
+    for (let i = 0; i < 6; i++) await svc.handle('resend', { email: 'v@x.com' }, { ip: '1.2.3.4' });
+    ok('7th resend from one connection within the hour: refused', await rejects(svc.handle('resend', { email: 'v@x.com' }, { ip: '1.2.3.4' }), 'slow_down'));
+    ok('another connection is not affected', (await svc.handle('resend', { email: 'v@x.com' }, { ip: '5.6.7.8' })).ok === true);
+    ok('raw IPs are not stored', ![...rate.B.keys()].some((k) => k.includes('1.2.3.4')));
+    ok('unknown action refused before anything runs', await rejects(svc.handle('drop_tables', {}, { ip: '9.9.9.9' }), 'bad_action'));
+    const broken = await makeSigner(priv).then((sign) => createService({ db, payments: pay, rate: { async hit() { throw new Error('no table'); } }, mailer: { async send() {} }, sign, config: {} }));
+    ok('limiter down: buyers are still served', (await broken.handle('price', {}, { ip: '1.1.1.1' })).amountCentavos === 49900);
 }
 
 console.log('\n' + pass + ' pass, ' + fail + ' fail');

@@ -14,11 +14,23 @@
     "appId": "ph.mirai.pos",
     "productName": "MIRAI",
     "copyright": "MIRAI Business Systems",
-    "directories": { "output": "release", "buildResources": "build" },
-    "files": ["main.js", "preload.js", "app/**/*"],
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "app/**/*"
+    ],
     "asar": true,
+    "afterPack": "./fuses.js",
     "compression": "maximum",
-    "win": { "target": "nsis", "icon": "build/icon.ico", "artifactName": "MIRAI-Setup.${ext}" },
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.ico",
+      "artifactName": "MIRAI-Setup.${ext}"
+    },
     "nsis": {
       "oneClick": true,
       "perMachine": false,
@@ -30,6 +42,7 @@
     }
   },
   "devDependencies": {
+    "@electron/fuses": "^1.8.0",
     "electron": "33.2.1",
     "electron-builder": "25.1.8"
   }

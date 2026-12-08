@@ -6,7 +6,10 @@
  */
 window.License = (function () {
     'use strict';
-    var TOKEN_KEY = 'mirai_license', DEVICE_KEY = 'mirai_device';
+    var TOKEN_KEY = 'mirai_license', DEVICE_KEY = 'mirai_device', PROOF_KEY = 'mirai_lic_proof', CHECKED_KEY = 'mirai_lic_checked';
+    // Refund period: a refunded copy must not keep running offline. Until the app has a signed check
+    // dated after the refund window, it needs a successful online check at least every 7 days.
+    var REFUND_PERIOD = 31 * 86400, CHECK_EVERY = 7 * 86400000;
     var info = null;
     var cfg = function () { return window.MIRAI_CONFIG || {}; };
 
@@ -36,7 +39,10 @@ window.License = (function () {
         return out;
     }
     // Resolves with the token's payload when it is genuine AND for this device; else null.
-    function verify(token) {
+    function verify(token) { return signed(token).then(function (p) { return p && p.v === 1 && p.dev === deviceId() ? p : null; }); }
+    // A signed "license checked OK at <server time>" note for this license on this device.
+    function verifyProof(token, lic) { return signed(token).then(function (p) { return p && p.v === 2 && p.t === 'chk' && p.lic === lic && p.dev === deviceId() && p.at > 0 ? p : null; }); }
+    function signed(token) {
         if (!token || typeof token !== 'string' || token.indexOf('.') < 1) return Promise.resolve(null);
         if (!window.crypto || !crypto.subtle) return Promise.reject(new Error('insecure'));
         var parts = token.split('.');
@@ -44,8 +50,7 @@ window.License = (function () {
             .then(function (key) { return crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, b64(parts[1]), new TextEncoder().encode(parts[0])); })
             .then(function (ok) {
                 if (!ok) return null;
-                var p = JSON.parse(new TextDecoder().decode(b64(parts[0])));
-                return p && p.v === 1 && p.dev === deviceId() ? p : null;
+                return JSON.parse(new TextDecoder().decode(b64(parts[0]))) || null;
             })
             .catch(function () { return null; });
     }
@@ -54,7 +59,54 @@ window.License = (function () {
         if (isDemo()) { info = { demo: true }; return Promise.resolve(info); }
         var t = null;
         t = KV.get(TOKEN_KEY);
-        return verify(t).then(function (p) { info = p; return p; });
+        return verify(t).then(function (p) {
+            info = p;
+            if (!p) return p;
+            return verifyProof(KV.get(PROOF_KEY), p.lic).then(function (pr) { info.checkedAt = pr ? pr.at : 0; return info; });
+        });
+    }
+
+    // True while the refund period is not over and the last good check (or the activation) is over 7 days old.
+    function mustCheck() {
+        if (!info || info.demo || !info.lic || !info.iat) return false;
+        var at = info.checkedAt || 0;
+        if (at > info.iat + REFUND_PERIOD) return false;
+        return Date.now() - Math.max(at, info.iat) * 1000 > CHECK_EVERY;
+    }
+    function ask() {
+        return api('status', { lic: info.lic, dev: deviceId() }).then(function (r) {
+            KV.set(CHECKED_KEY, String(Date.now()));
+            if (r && r.active === false) return r;
+            return verifyProof(r && r.proof, info.lic).then(function (pr) {
+                if (pr) { KV.set(PROOF_KEY, r.proof); info.checkedAt = pr.at; }
+                return r;
+            });
+        });
+    }
+    // The "connect once" screen. ok() when the license checks out; lost(reason) when it was refunded/moved.
+    function gate(root, ok, lost) {
+        document.body.className = 'auth';
+        root.innerHTML = '<div class="auth-wrap"><div class="auth-card" id="licGate">' +
+            '<div class="auth-brand">' + BRAND.lockup(false) + '</div>' +
+            '<h2>Quick license check</h2><p class="muted" id="gateMsg">Checking your license…</p>' +
+            '<button class="btn btn-primary btn-lg block" id="gateRetry" hidden>Try again</button>' +
+            '<div class="lic-help"><p>During the first 35 days (the refund period) MIRAI checks its license online at least once a week. ' +
+            'After that it runs fully offline. Your data is safe and stays on this device.</p></div></div></div>';
+        var msg = UI.$('#gateMsg'), retry = UI.$('#gateRetry');
+        function run() {
+            retry.hidden = true; msg.textContent = 'Checking your license…';
+            ask().then(function (r) {
+                if (r && r.active === false) { deactivateHere(); lost(r.reason); return; }
+                ok();
+            }).catch(function (e) {
+                msg.textContent = e && e.code === 'offline'
+                    ? 'Connect this device to the internet (Wi-Fi or a phone hotspot) for a moment, then press Try again.'
+                    : (e && e.message) || 'Could not reach the license server. Try again in a moment.';
+                retry.hidden = false;
+            });
+        }
+        retry.addEventListener('click', run);
+        run();
     }
 
     function api(action, body) {
@@ -120,16 +172,14 @@ window.License = (function () {
     // Offline or server trouble = keep working (the app must never stop a sale because of Wi-Fi).
     function recheck(onLost) {
         if (!info || info.demo || !info.lic) return;
-        var last = 0;
-        try { last = +localStorage.getItem('mirai_lic_checked') || 0; } catch (e) {}
-        if (Date.now() - last < 20 * 3600000 || navigator.onLine === false) return;
-        api('status', { lic: info.lic, dev: deviceId() }).then(function (r) {
-            try { localStorage.setItem('mirai_lic_checked', String(Date.now())); } catch (e) {}
+        var last = +KV.get(CHECKED_KEY) || 0;
+        if (Math.abs(Date.now() - last) < 20 * 3600000 || navigator.onLine === false) return;
+        ask().then(function (r) {
             if (r && r.active === false) { deactivateHere(); onLost(r.reason); }
         }).catch(function () {});
     }
 
-    function deactivateHere() { KV.remove(TOKEN_KEY); info = null; }
+    function deactivateHere() { KV.remove(TOKEN_KEY); KV.remove(PROOF_KEY); info = null; }
 
-    return { check: check, screen: screen, recheck: recheck, info: function () { return info; }, isDemo: isDemo, deviceId: deviceId, deviceLabel: deviceLabel, verify: verify, deactivateHere: deactivateHere };
+    return { check: check, screen: screen, recheck: recheck, mustCheck: mustCheck, gate: gate, info: function () { return info; }, isDemo: isDemo, deviceId: deviceId, deviceLabel: deviceLabel, verify: verify, deactivateHere: deactivateHere };
 })();

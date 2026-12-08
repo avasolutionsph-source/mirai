@@ -225,7 +225,11 @@ export function createService(deps) {
         if (!l) return { active: false, reason: 'unknown' };
         if (l.revoked) return { active: false, reason: 'revoked' };
         const a = await db.one('mirai_activations', { license_id: lic, device_id: dev, active: true });
-        return a ? { active: true } : { active: false, reason: 'moved' };
+        if (!a) return { active: false, reason: 'moved' };
+        // A signed note of this successful check (server time). During the refund period the app needs a
+        // fresh one every 7 days; one dated after the period ends frees it to run offline for good.
+        // v: 2 so it can never pass as a license token (those are v: 1).
+        return { active: true, now: iso(), proof: await sign({ v: 2, t: 'chk', lic, dev, at: Math.floor(ms() / 1000) }) };
     }
 
     async function resend(body) {
@@ -334,7 +338,21 @@ export function createService(deps) {
         return { status: 'sent', amountCentavos: r.amount_centavos };
     }
 
-    async function handle(action, body) {
+    // Per-caller limits (per hour, keyed by a hash of the caller's IP, never the raw IP).
+    // Generous for real use, tight enough that nobody can spam emails, payment QRs or guesses.
+    const LIMITS = { start: 12, poll: 1500, activate: 20, status: 120, resend: 6, price: 600, refund_info: 120, refund_request: 6, refund_confirm: 30 };
+    const rate = deps.rate || null;
+    async function limit(action, ip) {
+        if (!rate || !LIMITS[action]) return;
+        let ok = true;
+        try { ok = await rate.hit(action + ':' + await sha256('mirai|' + (ip || 'unknown')), LIMITS[action], 3600); }
+        catch (e) { console.error('[mirai-license] rate limiter unavailable, allowing', String(e && e.message || e).slice(0, 120)); }   // never lock real buyers out
+        if (!ok) throw new HttpError(429, 'slow_down', 'Too many requests from this connection. Please wait a while and try again.');
+    }
+
+    async function handle(action, body, ctx) {
+        if (!LIMITS[action]) throw new HttpError(400, 'bad_action', 'Unknown action.');
+        await limit(action, ctx && ctx.ip);
         if (action === 'start') return start(body || {});
         if (action === 'poll') return poll(body || {});
         if (action === 'activate') return activate(body || {});
@@ -376,6 +394,18 @@ export function restDb(url, serviceKey) {
         async insert(t, row) { const r = await call('POST', t, row, { Prefer: 'return=representation' }); return r[0]; },
         async patch(t, f, patch) { await call('PATCH', t + '?' + q(f), patch, { Prefer: 'return=minimal' }); },
         async patchIf(t, f, patch) { const r = await call('PATCH', t + '?' + q(f), patch, { Prefer: 'return=representation' }); return (r || []).length > 0; }
+    };
+}
+// Rate limiter backed by the mirai_rate_hit() SQL function (atomic: one row per bucket, fixed window).
+export function restRate(url, serviceKey) {
+    const H = { apikey: serviceKey, Authorization: 'Bearer ' + serviceKey, 'Content-Type': 'application/json' };
+    return {
+        async hit(bucket, max, windowSeconds) {
+            const r = await fetch(url.replace(/\/+$/, '') + '/rest/v1/rpc/mirai_rate_hit', { method: 'POST', headers: H,
+                body: JSON.stringify({ p_bucket: bucket, p_max: max, p_window_seconds: windowSeconds }) });
+            if (!r.ok) throw new Error('rate ' + r.status + ': ' + (await r.text()).slice(0, 120));
+            return (await r.json()) === true;
+        }
     };
 }
 
