@@ -1,0 +1,4 @@
+# Netlify reads this automatically: build the landing page + /app/ + /downloads/MIRAI.zip into dist/site.
+[build]
+  command = "python3 scripts/build_site.py"
+  publish = "dist/site"
