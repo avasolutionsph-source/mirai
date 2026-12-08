@@ -51,4 +51,7 @@ revoke all on public.mirai_orders, public.mirai_licenses, public.mirai_activatio
 -- Handy views for the owner (SQL editor only):
 --   select o.created_at, o.email, o.status, l.key from mirai_orders o left join mirai_licenses l on l.order_id = o.id order by o.created_at desc;
 --   update mirai_licenses set revoked = true where key = 'MIRAI-....';          -- refund given
---   update mirai_licenses set transfers_used = 0 where key = 'MIRAI-....';      -- allow more moves
+--   update mirai_licenses set transfers_used = 0 where key = 'MIRAI-....';      -- allow more moves (only if MIRAI_SELF_MOVES > 0)
+--   Customer changed computers (default policy: support moves it). Frees the key; the new computer can then activate,
+--   and the old one locks itself at its next online start:
+--   update mirai_activations set active = false, deactivated_at = now() where active and license_id = (select id from mirai_licenses where key = 'MIRAI-....');

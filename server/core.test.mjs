@@ -18,7 +18,7 @@ function setup(opts = {}) {
     const db = memDb(), pay = fakePayments(), mails = [];
     let failMail = opts.failMail || 0;
     const mailer = { async send(m) { if (failMail-- > 0) throw new Error('smtp down'); mails.push(m); } };
-    return { db, pay, mails, svcP: makeSigner(priv).then((sign) => createService({ db, payments: pay, mailer, sign, config: { appUrl: 'https://x/app/', siteUrl: 'https://x/' } })) };
+    return { db, pay, mails, svcP: makeSigner(priv).then((sign) => createService({ db, payments: pay, mailer, sign, config: Object.assign({ appUrl: 'https://x/app/', siteUrl: 'https://x/' }, opts.config || {}) })) };
 }
 
 console.log('keys');
@@ -62,9 +62,20 @@ console.log('expired payment, email outage, rate limit');
     ok('6th unpaid attempt within an hour refused', await rejects(svc.handle('start', { email: 'spam@x.com' }), 'too_many'));
 }
 
-console.log('activate: signed token, one device, limited moves');
+console.log('default: one computer only, no self-service moves');
 {
-    const { db, pay, svcP } = setup(); const svc = await svcP;
+    const { pay, svcP } = setup(); const svc = await svcP;
+    const s = await svc.handle('start', { email: 'd@x.com' }); pay.pay(s.orderId);
+    const { key } = await svc.handle('poll', { orderId: s.orderId });
+    await svc.handle('activate', { key, email: 'd@x.com', deviceId: 'dev-1111111111111111' });
+    ok('same computer again: fine', !!(await svc.handle('activate', { key, email: 'd@x.com', deviceId: 'dev-1111111111111111' })).token);
+    ok('another device: refused outright', await rejects(svc.handle('activate', { key, email: 'd@x.com', deviceId: 'dev-2222222222222222' }), 'device_limit'));
+    ok('another device even with move=true: refused', await rejects(svc.handle('activate', { key, email: 'd@x.com', deviceId: 'dev-2222222222222222', move: true }), 'device_limit'));
+}
+
+console.log('activate: signed token, one device, limited moves (MIRAI_SELF_MOVES=3)');
+{
+    const { db, pay, svcP } = setup({ config: { maxTransfers: 3 } }); const svc = await svcP;
     const s = await svc.handle('start', { email: 'c@x.com' }); pay.pay(s.orderId);
     const { key } = await svc.handle('poll', { orderId: s.orderId });
     const devA = 'dev-aaaaaaaaaaaaaaaa', devB = 'dev-bbbbbbbbbbbbbbbb';

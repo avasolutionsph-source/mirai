@@ -5,7 +5,7 @@
 //   MIRAI_SIGNING_JWK          private ECDSA P-256 JWK (secrets/mirai-signing-key.json) — signs activations
 //   RESEND_API_KEY, MIRAI_EMAIL_FROM   e.g. "MIRAI <license@yourdomain.com>" (domain verified in Resend)
 //   MIRAI_SITE_URL, MIRAI_APP_URL, MIRAI_SUPPORT_EMAIL, MIRAI_ALLOWED_ORIGINS (comma list)
-//   MIRAI_PRICE_CENTAVOS (default 49900), MIRAI_MAX_TRANSFERS (default 3)
+//   MIRAI_PRICE_CENTAVOS (default 49900), MIRAI_SELF_MOVES (default 0: a key never moves by itself; support frees it — see sql/mirai-license-setup.sql)
 import { NextPayClient } from "../_shared/nextpay.ts";
 import { createService, HttpError, makeSigner, restDb, resendMailer } from "./core.js";
 
@@ -30,7 +30,7 @@ async function service() {
         sign: await makeSigner(env("MIRAI_SIGNING_JWK")),
         config: {
             priceCentavos: Number(env("MIRAI_PRICE_CENTAVOS", "49900")) || 49900,
-            maxTransfers: Number(env("MIRAI_MAX_TRANSFERS", "3")) || 3,
+            maxTransfers: Math.max(0, Math.floor(Number(env("MIRAI_SELF_MOVES", "0")) || 0)),
             siteUrl: env("MIRAI_SITE_URL", "https://mirai.example/"),
             appUrl: env("MIRAI_APP_URL", "https://mirai.example/app/"),
             supportEmail: env("MIRAI_SUPPORT_EMAIL", "support@mirai.example"),

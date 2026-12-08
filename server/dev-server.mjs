@@ -44,6 +44,12 @@ http.createServer(async (req, res) => {
         if (u.pathname === '/api/dev/expire') { const b = await body(req); return send(res, 200, { ok: payments.expire(b.orderId) }); }
         if (u.pathname === '/api/dev/outbox') return send(res, 200, outbox.map((m) => ({ to: m.to, subject: m.subject, text: m.text })));
         if (u.pathname === '/api/dev/db') return send(res, 200, db.T);
+        // What support does when a customer changes computers (same as the SQL in sql/mirai-license-setup.sql).
+        if (u.pathname === '/api/dev/free') {
+            const b = await body(req), lic = db.T.mirai_licenses.find((l) => l.key === b.key);
+            let n = 0; for (const a of db.T.mirai_activations) if (lic && a.license_id === lic.id && a.active) { a.active = false; a.deactivated_at = new Date().toISOString(); n++; }
+            return send(res, 200, { freed: n });
+        }
         if (u.pathname === '/js/config.js') { res.writeHead(200, { 'Content-Type': TYPES['.js'] }); return res.end(devConfig(false)); }
         if (u.pathname === '/app/js/config.js') {
             const real = await readFile(join(ROOT, 'app', 'js', 'config.js'), 'utf8');

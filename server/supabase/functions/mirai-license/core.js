@@ -66,19 +66,19 @@ export function licenseEmail(cfg, lic, name) {
    <li>Enter this email (<b>${esc(lic.email)}</b>) and the key above.</li>
    <li>Activate once while online. After that it works without internet.</li>
   </ol>
-  <p style="margin:0 0 8px;font-size:13px;color:#6b7078">One key is for one device. Moving to a new device is allowed ${cfg.maxTransfers} times; after that, reply to this email.</p>
+  <p style="margin:0 0 8px;font-size:13px;color:#6b7078">${cfg.maxTransfers > 0 ? `One key is for one computer. Moving to a new computer is allowed ${cfg.maxTransfers} times; after that, reply to this email.` : 'One key works on one computer only. It will not open on any other device. Changing computers (for example, the old one broke)? Reply to this email.'}</p>
   <p style="margin:0;font-size:13px;color:#6b7078">Keep this email. Lost it? Use "Resend my key" on ${esc(cfg.siteUrl)}.</p>
  </div>
  <p style="text-align:center;font-size:12px;color:#9aa0a8;margin:16px 0 0">MIRAI Business Systems · ${esc(cfg.supportEmail)}</p>
 </div></body></html>`;
-    const text = `${hi}\n\nYour MIRAI license key: ${lic.key}\nEmail: ${lic.email}\n\nOpen ${cfg.appUrl}, enter your email and the key, and activate once while online.\nOne key = one device (${cfg.maxTransfers} moves allowed).\n\nMIRAI Business Systems · ${cfg.supportEmail}`;
+    const text = `${hi}\n\nYour MIRAI license key: ${lic.key}\nEmail: ${lic.email}\n\nOpen ${cfg.appUrl}, enter your email and the key, and activate once while online.\n${cfg.maxTransfers > 0 ? `One key = one computer (${cfg.maxTransfers} moves allowed).` : 'One key = one computer only. Changing computers? Reply to this email.'}\n\nMIRAI Business Systems · ${cfg.supportEmail}`;
     return { to: lic.email, subject: 'Your MIRAI license key', html, text };
 }
 
 export function createService(deps) {
     const { db, payments, mailer, sign, now } = deps;
     const cfg = Object.assign({
-        priceCentavos: 49900, maxDevices: 1, maxTransfers: 3, intentTtl: 900,
+        priceCentavos: 49900, maxDevices: 1, maxTransfers: 0, intentTtl: 900,
         appUrl: 'https://mirai.example/app/', siteUrl: 'https://mirai.example/', supportEmail: 'support@mirai.example',
         maxPendingPerHour: 5
     }, deps.config || {});
@@ -165,7 +165,9 @@ export function createService(deps) {
         let moved = false;
         if (!acts.some((a) => a.device_id === device)) {
             if (acts.length >= (lic.max_devices || 1)) {
-                if ((lic.transfers_used || 0) >= cfg.maxTransfers) throw new HttpError(409, 'device_limit', 'This key is already used on another device and has no moves left. Contact support.');
+                if ((lic.transfers_used || 0) >= cfg.maxTransfers) throw new HttpError(409, 'device_limit', cfg.maxTransfers > 0
+                    ? 'This key is already used on another computer and has no moves left. Email ' + cfg.supportEmail + '.'
+                    : 'This key is already activated on another computer. One key works on one computer only. Changing computers? Email ' + cfg.supportEmail + ' from the email you bought with.');
                 if (!body.move) throw new HttpError(409, 'in_use', 'This key is active on another device. Move it to this device? (' + (cfg.maxTransfers - (lic.transfers_used || 0)) + ' moves left)');
                 for (const a of acts) await db.patch('mirai_activations', { id: a.id }, { active: false, deactivated_at: iso() });
                 await db.patch('mirai_licenses', { id: lic.id }, { transfers_used: (lic.transfers_used || 0) + 1 });
