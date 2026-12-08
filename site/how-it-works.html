@@ -1,0 +1,118 @@
+<!-- GENERATED from site/src by scripts/make_pages.py — do not edit -->
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>How it works — MIRAI Business Systems</title>
+    <meta name="description" content="Pay ₱499 with QR Ph, get your license key by email, open or download MIRAI and activate once. Then it works offline.">
+    <meta name="theme-color" content="#111214">
+    <meta property="og:title" content="MIRAI — Stop paying monthly for your business software">
+    <meta property="og:description" content="Offline POS for cafés and restaurants. ₱499 one-time, lifetime license.">
+    <meta property="og:image" content="img/app-dashboard.png">
+    <link rel="icon" href="img/icon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="css/site.css?v=2">
+</head>
+<body>
+<header class="nav">
+    <div class="wrap nav-row">
+        <a href="index.html" class="logo" aria-label="MIRAI home"><span id="logoMark"></span></a>
+        <nav class="nav-links" id="navLinks">
+            <a href="features.html">Features</a><a href="pricing.html">Pricing</a><a href="how-it-works.html" class="on" aria-current="page">How it works</a><a href="download.html">Download</a><a href="faq.html">FAQ</a>
+        </nav>
+        <a href="#buy" class="btn btn-red" data-buy>Get MIRAI</a>
+        <button class="menu-btn" id="menuBtn" aria-label="Menu"><span></span><span></span><span></span></button>
+    </div>
+</header>
+
+<main>
+<section class="page-hero"><div class="wrap"><p class="jp">使い方</p><h1>How it works</h1><p>From payment to your first sale in about five minutes.</p></div></section>
+<section class="wrap section tight"><ol class="steps">
+            <li><span>1</span><b>Pay ₱499</b>Enter your email, scan the QR Ph code with GCash, Maya or your bank app.</li>
+            <li><span>2</span><b>Get your key</b>Your license key appears on screen and is sent to your email.</li>
+            <li><span>3</span><b>Open &amp; activate</b>Open MIRAI or download it, enter your email and key once while online. Then it works offline.</li>
+        </ol>
+</section>
+<section class="wrap section">
+    <div class="info-grid">
+        <div class="info"><h3>Activating</h3><p>Open MIRAI, enter the email you paid with and your key. This needs internet <b>once</b>. MIRAI then checks the license on the device itself — no internet needed after that.</p></div>
+        <div class="info"><h3>First setup</h3><p>Type your business name and an owner PIN. Add your products with prices and photos, or start with the sample menu to learn your way around.</p></div>
+        <div class="info"><h3>Your data</h3><p>Everything is saved on your device. Download a backup every week from Settings and keep it safe; you can restore it anytime, even on a new device.</p></div>
+        <div class="info"><h3>New device?</h3><p>Back up on the old one, activate your key on the new one (MIRAI asks to move it), then restore the backup. You can move a key 3 times.</p></div>
+        <div class="info"><h3>Lost your key?</h3><p>Use <a href="#" data-resend>Resend my key</a> with the email you paid with. It is emailed again right away.</p></div>
+        <div class="info"><h3>Need help?</h3><p>Read the <a href="faq.html">FAQ</a> or email us. Refunds within 30 days, no questions asked.</p></div>
+    </div>
+</section>
+<section class="wrap cta-band"><h2>Start today</h2><a href="#buy" class="btn btn-red btn-lg" data-buy>Get MIRAI for ₱499 →</a></section>
+</main>
+
+<footer class="foot">
+    <div class="wrap foot-row">
+        <span id="logoMark3"></span>
+        <div class="foot-tag"><span class="jp">テクノロジーで、飲食ビジネスの未来をつくる。</span><span>Creating the future of food and beverage businesses through technology.</span></div>
+        <nav><a href="faq.html">Support</a><a href="#" data-resend>Resend my key</a><a href="#" id="contactLink">Contact</a></nav>
+    </div>
+    <div class="wrap foot-small">© <span id="yr"></span> MIRAI Business Systems</div>
+</footer>
+
+<!-- Buy dialog -->
+<div class="dlg-wrap" id="buyDlg" hidden>
+    <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="buyTitle">
+        <button class="dlg-x" data-close aria-label="Close">×</button>
+        <div class="dlg-step" data-step="form">
+            <h3 id="buyTitle">Get MIRAI — ₱499 lifetime</h3>
+            <p class="muted">Your license key is sent to this email. Use one you can open now.</p>
+            <form id="buyForm" autocomplete="on">
+                <label>Your name<input name="name" maxlength="80" autocomplete="name" placeholder="Juan Dela Cruz"></label>
+                <label>Email<input name="email" type="email" required maxlength="120" autocomplete="email" placeholder="you@email.com"></label>
+                <label>Email again<input name="email2" type="email" required maxlength="120" autocomplete="off"></label>
+                <div class="sum"><span>MIRAI Business Systems · lifetime license, 1 device</span><b>₱499.00</b></div>
+                <div class="err" id="buyErr"></div>
+                <button class="btn btn-red btn-lg block" type="submit" id="buyGo">Pay ₱499 with QR Ph</button>
+                <p class="tiny muted">GCash · Maya · any bank app with QR Ph. 30-day money-back guarantee.</p>
+            </form>
+        </div>
+        <div class="dlg-step" data-step="pay" hidden>
+            <h3>Scan to pay ₱499</h3>
+            <p class="muted">Open GCash, Maya or your bank app → <b>Scan QR</b> / <b>Pay QR</b> → pay exactly <b>₱499.00</b>.</p>
+            <div class="qr-box"><img id="qrImg" alt="QR Ph code for ₱499"></div>
+            <div class="pay-status"><span class="spin"></span><span id="payStatus">Waiting for your payment…</span></div>
+            <div class="pay-meta"><span>Code expires in <b id="payTimer">15:00</b></span><a href="#" id="saveQr">Save QR</a></div>
+            <p class="tiny muted">Paying from this phone? Save the QR, then in your app choose “Upload QR” from your gallery. Keep this page open.</p>
+            <button class="btn btn-ghost block" id="devPay" hidden>Simulate payment (dev only)</button>
+        </div>
+        <div class="dlg-step" data-step="expired" hidden>
+            <h3>The QR code expired</h3>
+            <p class="muted">No payment was received. You can make a new code.</p>
+            <button class="btn btn-red btn-lg block" id="retryBuy">Make a new QR code</button>
+        </div>
+        <div class="dlg-step" data-step="done" hidden>
+            <div class="done-ic">✓</div>
+            <h3>Thank you! Here is your license key</h3>
+            <div class="key-box" id="keyBox"></div>
+            <button class="btn btn-ghost block" id="copyKey">Copy key</button>
+            <p class="muted center" id="emailNote"></p>
+            <div class="done-acts"><a class="btn btn-red" id="doneOpen" href="app/" target="_blank" rel="noopener">Open MIRAI</a><a class="btn btn-dark" id="doneDl" href="downloads/MIRAI.zip" download>Download ZIP</a></div>
+            <p class="tiny muted center">Keep the key. You need it with your email to activate MIRAI.</p>
+        </div>
+    </div>
+</div>
+
+<!-- Resend dialog -->
+<div class="dlg-wrap" id="resendDlg" hidden>
+    <div class="dlg sm" role="dialog" aria-modal="true">
+        <button class="dlg-x" data-close aria-label="Close">×</button>
+        <h3>Resend my key</h3>
+        <p class="muted">Enter the email you paid with. If it has a MIRAI license, we email the key again.</p>
+        <form id="resendForm"><label>Email<input name="email" type="email" required maxlength="120"></label>
+            <button class="btn btn-red block" type="submit">Send my key</button></form>
+        <p class="muted center" id="resendOut"></p>
+    </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+<script src="js/config.js?v=1"></script>
+<script src="app/js/brand.js?v=3"></script>
+<script src="js/site.js?v=2"></script>
+</body>
+</html>

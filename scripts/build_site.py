@@ -7,8 +7,10 @@ Before deploying, put the real API URL in site/js/config.js and app/js/config.js
 import os, shutil, zipfile
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 OUT = os.path.join(ROOT, 'dist', 'site')
+import subprocess, sys
+subprocess.run([sys.executable, os.path.join(HERE, 'make_pages.py')], check=True)
 shutil.rmtree(OUT, ignore_errors=True)
-shutil.copytree(os.path.join(ROOT, 'site'), OUT)
+shutil.copytree(os.path.join(ROOT, 'site'), OUT, ignore=shutil.ignore_patterns('src'))
 shutil.copytree(os.path.join(ROOT, 'app'), os.path.join(OUT, 'app'))
 os.makedirs(os.path.join(OUT, 'downloads'), exist_ok=True)
 zp = os.path.join(OUT, 'downloads', 'MIRAI.zip')

@@ -16,7 +16,14 @@ try:
     c.eval("document.querySelector('#dashSeg [data-p=month]').click(); document.querySelectorAll('.toast,.demo-bar').forEach(e=>e.remove()); 1"); time.sleep(0.8)
     c.eval("document.querySelectorAll('.toast').forEach(e=>e.remove()); 1")
     r = c.send('Page.captureScreenshot', {'format': 'png'})
-    open(os.path.join(ROOT, 'site', 'img', 'app-dashboard.png'), 'wb').write(base64.b64decode(r['data'])); print('ok')
+    open(os.path.join(ROOT, 'site', 'img', 'app-dashboard.png'), 'wb').write(base64.b64decode(r['data'])); print('dashboard')
+    def snap(js, name):
+        c.eval(js); time.sleep(0.9); c.eval("document.querySelectorAll('.toast').forEach(e=>e.remove()); 1")
+        r = c.send('Page.captureScreenshot', {'format': 'png'}); open(os.path.join(ROOT, 'site', 'img', name), 'wb').write(base64.b64decode(r['data'])); print(name)
+    snap("App.go('cash'); Store.openShift(1500, App.user); Store.cashMove('in', 200, 'Added coins', App.user); Store.addExpense({category:'Supplies', amount: 85, note:'Ice', drawer:true}, App.user); App.refresh(); 1", 'shot-cash.png')
+    snap("App.go('pos'); (function(){var p=Store.data().products; [0,0,5,7].forEach(function(i){ document.querySelector('[data-pid=\"'+p[i].id+'\"]').click(); var v=document.querySelector('.variant'); if (v) v.click(); }); })(); 1", 'shot-pos.png')
+    snap("UI.closeAll(); Store.findStock(Store.data().stock[3].id).qty = 60; App.go('inventory'); 1", 'shot-inventory.png')
+    snap("App.go('reports'); document.querySelector('#rpBar [data-k=month]').click(); 1", 'shot-reports.png')
 finally:
     for p in ps: p.terminate()
     shutil.rmtree(prof, ignore_errors=True)
