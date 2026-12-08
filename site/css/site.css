@@ -117,7 +117,7 @@ h1, h2, h3 { letter-spacing: -.02em; line-height: 1.15; }
 
 .why { margin-top: 64px; }
 .why-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; }
-.why-art { min-height: 340px; border-radius: 16px; background: repeating-linear-gradient(90deg, #c8955f 0 14px, #b88350 14px 18px); display: grid; place-items: center; box-shadow: inset 0 -120px 120px -60px rgba(0, 0, 0, .25); }
+.why-art { position: relative; overflow: hidden; min-height: 340px; border-radius: 16px; background: repeating-linear-gradient(90deg, #c8955f 0 14px, #b88350 14px 18px); display: grid; place-items: center; box-shadow: inset 0 -120px 120px -60px rgba(0, 0, 0, .25); }
 .why-sign { background: rgba(255, 255, 255, .94); padding: 20px 26px; border-radius: 6px; box-shadow: 0 10px 30px rgba(0, 0, 0, .2); }
 .why-sign .lk-tag { display: none; }
 .why-sign small { display: block; font-size: 12.5px; margin-top: 4px; color: #3a3e45; }
@@ -261,3 +261,5 @@ h1, h2, h3 { letter-spacing: -.02em; line-height: 1.15; }
     .nav-links a.on { box-shadow: inset 4px 0 0 var(--red); padding-bottom: 14px; }
     .cta-band h2 { margin: 0; }
 }
+
+.why-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; }

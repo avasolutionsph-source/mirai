@@ -1,0 +1,36 @@
+{
+  "name": "mirai",
+  "productName": "MIRAI",
+  "version": "1.0.0",
+  "description": "MIRAI Business Systems — offline POS for cafés and restaurants",
+  "author": "MIRAI Business Systems",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "node prepare.js && electron-builder --win nsis --x64 --publish never"
+  },
+  "build": {
+    "appId": "ph.mirai.pos",
+    "productName": "MIRAI",
+    "copyright": "MIRAI Business Systems",
+    "directories": { "output": "release", "buildResources": "build" },
+    "files": ["main.js", "app/**/*"],
+    "asar": true,
+    "compression": "maximum",
+    "win": { "target": "nsis", "icon": "build/icon.ico", "artifactName": "MIRAI-Setup.${ext}" },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "MIRAI",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false
+    }
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  }
+}

@@ -27,7 +27,7 @@ const svc = createService({
 });
 
 function devConfig(forApp) {
-    return `window.MIRAI_CONFIG = Object.assign(window.MIRAI_CONFIG || {}, { API: ${JSON.stringify(BASE + '/api/mirai-license')}, DEV: true${forApp ? '' : `, APP_URL: ${JSON.stringify(BASE + '/app/')}, DOWNLOAD_URL: ${JSON.stringify(BASE + '/downloads/MIRAI.html')}`} });\n`;
+    return `window.MIRAI_CONFIG = Object.assign(window.MIRAI_CONFIG || {}, { API: ${JSON.stringify(BASE + '/api/mirai-license')}, DEV: true${forApp ? '' : `, APP_URL: ${JSON.stringify(BASE + '/app/')}, DOWNLOAD_URL: ${JSON.stringify(BASE + '/downloads/MIRAI-Setup.exe')}`} });\n`;
 }
 async function body(req) { let s = ''; for await (const c of req) s += c; try { return s ? JSON.parse(s) : {}; } catch { return {}; } }
 function send(res, code, obj) { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); }
@@ -50,8 +50,7 @@ http.createServer(async (req, res) => {
             res.writeHead(200, { 'Content-Type': TYPES['.js'] }); return res.end(real + '\n' + devConfig(true));
         }
         let file;
-        if (u.pathname === '/downloads/MIRAI.html') file = join(ROOT, 'dist', 'site', 'downloads', 'MIRAI.html');
-        else if (u.pathname.startsWith('/app/')) file = join(ROOT, 'app', normalize(decodeURIComponent(u.pathname.slice(5))).replace(/^([.][.][\\/])+/, ''));
+        if (u.pathname.startsWith('/app/')) file = join(ROOT, 'app', normalize(decodeURIComponent(u.pathname.slice(5))).replace(/^([.][.][\\/])+/, ''));
         else file = join(ROOT, 'site', normalize(decodeURIComponent(u.pathname)).replace(/^([.][.][\\/])+/, ''));
         // clean URLs like Netlify: /features → features.html
         if (!extname(file) && existsSync(file + '.html')) file = file + '.html';

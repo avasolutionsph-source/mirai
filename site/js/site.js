@@ -11,7 +11,7 @@
     function lock() { return '<span class="lk">' + BRAND.wordmark('#111214', '#d32030') + '<span class="lk-bar"></span><span class="lk-kanji">未来</span></span><span class="lk-tag">Business Software Solutions</span>'; }
     $('#yr').textContent = new Date().getFullYear();
     if (C.APP_URL) { $$('a[href="app/"]').forEach(function (a) { a.href = C.APP_URL; }); $$('a[href="app/?demo=1"]').forEach(function (a) { a.href = C.APP_URL + '?demo=1'; }); }
-    if (C.DOWNLOAD_URL) $$('a[href="downloads/MIRAI.html"]').forEach(function (a) { a.href = C.DOWNLOAD_URL; });
+    if (C.DOWNLOAD_URL) $$('a[href="downloads/MIRAI-Setup.exe"]').forEach(function (a) { a.href = C.DOWNLOAD_URL; });
     var support = C.SUPPORT_EMAIL || '';
     $$('#contactLink, #faqContact').forEach(function (a) { a.href = support ? 'mailto:' + support : 'faq.html'; });
     $('#menuBtn').addEventListener('click', function () { document.body.classList.toggle('menu-open'); });

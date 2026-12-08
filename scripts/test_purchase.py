@@ -52,15 +52,15 @@ try:
     PAGES = [('features', 'Features', "document.querySelectorAll('.all-list li').length===14 && document.querySelectorAll('.frow img').length===4"),
              ('pricing', 'Pricing', "!!document.querySelector('.price-card [data-buy]')"),
              ('how-it-works', 'How it works', "document.querySelectorAll('.steps li').length===3"),
-             ('download', 'Download', "document.getElementById('dlZip').getAttribute('href').endsWith('/downloads/MIRAI.html')"),
+             ('download', 'Download', "document.getElementById('dlWin').getAttribute('href').endsWith('/downloads/MIRAI-Setup.exe')"),
              ('faq', 'FAQ', "document.querySelectorAll('.faq details').length>=7")]
     for url, label, cond in PAGES:
         go(BASE + '/' + url, "!!document.querySelector('.page-hero')")
         ok('%s: own page, its nav item marked, content present, no errors' % label, js("(document.querySelector('#navLinks a.on')||{}).textContent===%s && (%s) && !window.__errs.length" % (json.dumps(label), cond)), js("[(document.querySelector('#navLinks a.on')||{}).textContent, window.__errs]"))
         shot('20_%s.png' % url, full=True)
     go(BASE + '/', "!!document.querySelector('.hero')")
-    one = urllib.request.urlopen(BASE + '/downloads/MIRAI.html').read().decode('utf-8')
-    ok('download is ONE html file with everything inside', one.startswith('<!doctype html>') and len(one) > 100000 and 'src="js/' not in one and 'License' in one, len(one))
+    exe = urllib.request.urlopen(BASE + '/downloads/MIRAI-Setup.exe').read()
+    ok('Windows installer downloads (a real .exe)', exe[:2] == b'MZ' and len(exe) > 50_000_000, len(exe))
 
     print('2. buy: email → QR → pay → key on screen + email')
     js("document.querySelector('.hero [data-buy]').click(); 1"); time.sleep(0.2)
@@ -142,13 +142,6 @@ try:
     ok('demo opens straight into the app with sample data', js("!!document.querySelector('.kpis') && Store.data().orders.length>100"))
     ok('demo writes nothing into the real data slot', js("localStorage.getItem('mirai_data_v1')===null && !localStorage.getItem('mirai_license')"))
     shot('25_demo.png')
-
-    print('8. downloaded MIRAI.html opened from disk (file://)')
-    tmp = tempfile.mkdtemp(prefix='mirai-one-')
-    shutil.copy(os.path.join(ROOT, 'dist', 'site', 'downloads', 'MIRAI.html'), os.path.join(tmp, 'MIRAI.html'))
-    go(pathlib.Path(os.path.join(tmp, 'MIRAI.html')).as_uri(), "!!document.getElementById('licForm') || !!document.querySelector('.auth-card')")
-    ok('double-clicked MIRAI.html shows the activation screen (signature check works offline)', js("!!document.getElementById('licForm') && !!(window.crypto&&crypto.subtle)"))
-    shutil.rmtree(tmp, ignore_errors=True)
 
     print('9. phone layout')
     size(390, 844, True)
