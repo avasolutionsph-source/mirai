@@ -5,9 +5,26 @@ every record lives in the browser of the device that runs it.
 
 Built from the QUEBO POS but cut down to exactly the ₱499 feature list.
 
+## Layout
+
+| Folder | What |
+|---|---|
+| `app/` | the POS itself (licensed) |
+| `site/` | the website: buy with QR Ph, key on screen + email, download, resend key |
+| `server/` | license service: `supabase/functions/mirai-license` (core.js holds every rule), SQL, dev server |
+| `DEPLOY.md` | going live, step by step |
+
+Licensing: the app is locked until activated with the buyer's email + key. Activation needs internet once and
+returns a token signed with MIRAI's private key; the app checks it offline with the public key in
+`app/js/config.js`, bound to that device. One device per key, 3 moves; a moved or refunded license locks the
+old device at its next online start. `app/?demo=1` is a throwaway demo.
+
+Local test of the whole buy → email → activate flow: `node server/dev-server.mjs` → http://127.0.0.1:8140/
+(fake payment button, emails go to `.dev/outbox/`).
+
 ## Run it
 
-- **Simplest:** double-click `index.html` (Chrome or Edge).
+- **Simplest:** double-click `app/index.html` (Chrome or Edge) — it asks for a license key.
 - **Install as an app (works offline, own window):** host the folder on any static host (Netlify, GitHub Pages)
   or run `python -m http.server 8080` here, open `http://localhost:8080`, then the browser's **Install** button.
 
@@ -43,10 +60,12 @@ Cashiers see only Point of Sale, Transactions and Cash Drawer. Voids need the ow
 
 ## For developers
 
-Plain HTML/CSS/JS, no build step. `js/store.js` holds all data and business rules; each screen is
-`js/views/<name>.js`. When you change any file, bump `?v=` in `index.html` **and** `VERSION` in `sw.js`.
+Plain HTML/CSS/JS, no build step. `app/js/store.js` holds all data and business rules; each screen is
+`app/js/views/<name>.js`. When you change any file, bump `?v=` in `app/index.html` **and** `VERSION` in `app/sw.js`.
 
 ```bash
+node server/core.test.mjs        # license rules (29)
+python scripts/test_purchase.py  # website buy → email → activation, offline, forgery, moving devices (26)
 python scripts/test_app.py     # 46-check end-to-end test in headless Chrome, screenshots in scripts/shots/
 python scripts/make_icons.py   # re-render the PNG icons from images/icon.svg
 ```

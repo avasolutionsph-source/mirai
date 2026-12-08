@@ -27,14 +27,47 @@ window.App = (function () {
         if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
             navigator.serviceWorker.register('sw.js').catch(function () {});
         }
-        var b = document.getElementById('boot');
-        if (b) b.parentNode.removeChild(b);
+        License.check().then(function (lic) {
+            var b = document.getElementById('boot');
+            if (b) b.parentNode.removeChild(b);
+            if (lic && lic.demo) return demo();
+            if (!lic) return License.screen(screen, function () { start(); });
+            start();
+        }, function () {
+            var b = document.getElementById('boot');
+            if (b) b.parentNode.removeChild(b);
+            screen.innerHTML = '<div class="auth-wrap"><div class="auth-card"><h2>Open MIRAI from its own address</h2><p class="muted">This browser blocks the security check MIRAI needs here. Open the app from its website, from the installed app, or by double-clicking index.html.</p></div></div>';
+        });
+    }
+
+    // The licensed start: setup on first run, else sign in. The license is re-checked online once a day.
+    function start() {
+        Store.load();
+        License.recheck(function (why) {
+            UI.closeAll();
+            UI.toast(why === 'revoked' ? 'This MIRAI license is no longer active.' : 'This license is now active on another device.', 'error');
+            App.user = null; forget();
+            License.screen(screen, function () { start(); });
+        });
         if (!Store.data() || !Store.data().users.length) return setup();
         var sid = null;
         try { sid = sessionStorage.getItem('mirai_user'); } catch (e) {}
         var u = sid ? Store.findUser(sid) : null;
         if (u && u.active !== false) { App.user = u; shell(); return; }
         login();
+    }
+
+    // A fresh sample store every time, in its own storage slot. Nothing is kept.
+    function demo() {
+        Store.useDemo();
+        Store.init();
+        var d = Store.data();
+        d.settings.bizName = 'MIRAI Demo Café'; d.settings.address = 'Sample address'; d.settings.contact = '0917 000 0000';
+        var owner = Store.addUser('Demo Owner', 'owner', '1234');
+        Store.seedSample(owner);
+        App.user = owner;
+        shell();
+        UI.toast('Demo mode: sample data, nothing is saved. Owner PIN 1234 · Cashier PIN 1111.', 'info');
     }
 
     // ------------------------------------------------------------- setup
@@ -132,6 +165,13 @@ window.App = (function () {
             '<span class="hide-sm"><b>' + UI.esc(App.user.name) + '</b><small>' + (App.isOwner() ? 'Owner' : 'Cashier') + '</small></span>' +
             '<button class="icon-btn" id="lockBtn" title="Lock / switch user">' + UI.icon('lock') + '</button></div>' +
             '</header><section class="page" id="page"></section></main>';
+        if (Store.isDemo()) {
+            var site = (window.MIRAI_CONFIG || {}).SITE || '#';
+            var bar = document.createElement('div');
+            bar.className = 'demo-bar';
+            bar.innerHTML = '<b>DEMO</b> Sample data — nothing you do here is saved. <a href="' + UI.esc(site) + '#buy" target="_blank" rel="noopener">Get MIRAI for ₱499</a>';
+            UI.$('.main').insertBefore(bar, UI.$('.main').firstChild);
+        }
         UI.$('#lockBtn').addEventListener('click', App.lock);
         UI.$('#menuBtn').addEventListener('click', function () { document.body.classList.toggle('nav-open'); });
         UI.$('#sideScrim').addEventListener('click', function () { document.body.classList.remove('nav-open'); });

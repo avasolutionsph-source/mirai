@@ -1,0 +1,63 @@
+// MIRAI license service — Supabase Edge Function entry. All logic is in core.js (tested in Node).
+//
+// Secrets (supabase secrets set ...):
+//   NEXTPAY_CLIENT_ID / NEXTPAY_CLIENT_SECRET / NEXTPAY_ACCOUNT_ID   the account that receives the ₱499
+//   MIRAI_SIGNING_JWK          private ECDSA P-256 JWK (secrets/mirai-signing-key.json) — signs activations
+//   RESEND_API_KEY, MIRAI_EMAIL_FROM   e.g. "MIRAI <license@yourdomain.com>" (domain verified in Resend)
+//   MIRAI_SITE_URL, MIRAI_APP_URL, MIRAI_SUPPORT_EMAIL, MIRAI_ALLOWED_ORIGINS (comma list)
+//   MIRAI_PRICE_CENTAVOS (default 49900), MIRAI_MAX_TRANSFERS (default 3)
+import { NextPayClient } from "../_shared/nextpay.ts";
+import { createService, HttpError, makeSigner, restDb, resendMailer } from "./core.js";
+
+const env = (k: string, d = "") => Deno.env.get(k) ?? d;
+const ORIGINS = env("MIRAI_ALLOWED_ORIGINS").split(",").map((s) => s.trim()).filter(Boolean);
+
+let svc: ReturnType<typeof createService> | null = null;
+async function service() {
+    if (svc) return svc;
+    const np = NextPayClient.fromEnv();
+    const account = NextPayClient.accountIdFromEnv();
+    svc = createService({
+        db: restDb(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY")),
+        payments: {
+            create: (a: { externalId: string; amountCentavos: number; expiresInSeconds: number; metadata: Record<string, unknown> }) =>
+                np.createPaymentIntent({ accountId: account, ...a }),
+            get: (id: string) => np.getPaymentIntent(id),
+        },
+        mailer: env("RESEND_API_KEY")
+            ? resendMailer(env("RESEND_API_KEY"), env("MIRAI_EMAIL_FROM", "MIRAI <onboarding@resend.dev>"))
+            : { send: async () => { throw new Error("RESEND_API_KEY is not set"); } },
+        sign: await makeSigner(env("MIRAI_SIGNING_JWK")),
+        config: {
+            priceCentavos: Number(env("MIRAI_PRICE_CENTAVOS", "49900")) || 49900,
+            maxTransfers: Number(env("MIRAI_MAX_TRANSFERS", "3")) || 3,
+            siteUrl: env("MIRAI_SITE_URL", "https://mirai.example/"),
+            appUrl: env("MIRAI_APP_URL", "https://mirai.example/app/"),
+            supportEmail: env("MIRAI_SUPPORT_EMAIL", "support@mirai.example"),
+        },
+    });
+    return svc;
+}
+
+function cors(req: Request, action: string): Record<string, string> {
+    const o = req.headers.get("Origin") ?? "";
+    // The installed/downloaded app may run from file:// (Origin "null") — only activation needs that.
+    const ok = ORIGINS.includes(o) || (o === "null" && (action === "activate" || action === "status"));
+    return ok ? { "Access-Control-Allow-Origin": o, "Access-Control-Allow-Headers": "content-type, apikey, authorization", "Access-Control-Allow-Methods": "POST, OPTIONS", Vary: "Origin" } : { Vary: "Origin" };
+}
+
+Deno.serve(async (req) => {
+    const action = new URL(req.url).searchParams.get("action") ?? "";
+    const h = { ...cors(req, action), "Content-Type": "application/json" };
+    if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
+    if (req.method !== "POST") return new Response(JSON.stringify({ error: "method" }), { status: 405, headers: h });
+    try {
+        const body = await req.json().catch(() => ({}));
+        const out = await (await service()).handle(action, body);
+        return new Response(JSON.stringify(out), { status: 200, headers: h });
+    } catch (e) {
+        const he = e instanceof HttpError ? e : null;
+        if (!he) console.error("[mirai-license]", action, e);
+        return new Response(JSON.stringify({ error: he ? he.code : "server", message: he ? he.message : "Something went wrong. Please try again." }), { status: he ? he.status : 500, headers: h });
+    }
+});

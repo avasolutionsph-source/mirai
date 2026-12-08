@@ -25,6 +25,7 @@
                 '<p class="muted xs">MIRAI prints an order summary, not an official receipt. Issue BIR-registered receipts separately if your business needs them.</p>' +
                 '<button class="btn" id="sTest">' + UI.icon('print', 16) + ' Print a test summary</button> <button class="btn btn-primary" id="sSave2">Save</button></div>' +
 
+                licenseCard() +
                 '<div class="card span2"><div class="card-head"><h3>Data</h3><span class="muted">Stored on this device only · ' + kb + ' KB used</span></div>' +
                 '<div class="data-grid">' +
                 '<div class="data-box"><b>' + UI.icon('download', 16) + ' Backup</b><p class="muted xs">Download everything as one file. Keep it on a flash drive or in your email — clearing the browser deletes your data.</p><button class="btn btn-primary" id="dBackup">Download backup</button></div>' +
@@ -62,6 +63,17 @@
             UI.$('#dWipe').addEventListener('click', wipe);
         }
     };
+
+    function licenseCard() {
+        var l = License.info() || {};
+        if (l.demo) return '<div class="card span2 lic-card"><div class="card-head"><h3>License</h3>' + UI.chip('Demo', 'amber') + '</div><p class="muted">This is the demo. Buy MIRAI to keep your data and use it for real.</p></div>';
+        return '<div class="card span2 lic-card"><div class="card-head"><h3>License</h3>' + UI.chip('Lifetime · active', 'green') + '</div>' +
+            '<div class="lic-grid"><div><span class="muted xs">Licensed to</span><b>' + UI.esc(l.email || '') + '</b></div>' +
+            '<div><span class="muted xs">Key</span><b>MIRAI-••••-••••-••••-' + UI.esc(l.key || '') + '</b></div>' +
+            '<div><span class="muted xs">This device</span><b>' + UI.esc(License.deviceLabel()) + '</b></div>' +
+            '<div><span class="muted xs">Activated</span><b>' + (l.iat ? UI.esc(UI.date(l.iat * 1000)) : '—') + '</b></div></div>' +
+            '<p class="muted xs">One key works on one device. To move MIRAI to a new device, back up here, activate the key there and restore the backup.</p></div>';
+    }
 
     function drawLogo() {
         var s = Store.data().settings;

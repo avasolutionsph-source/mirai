@@ -1,0 +1,54 @@
+-- MIRAI license store. Run once in the Supabase SQL editor of the project that hosts `mirai-license`.
+-- Only the edge function (service role) reads or writes these: RLS on, NO policies = closed to anon/auth.
+create table if not exists public.mirai_orders (
+    id uuid primary key,
+    email text not null,
+    name text not null default '',
+    amount_centavos integer not null,
+    status text not null default 'pending' check (status in ('pending','paid','expired','canceled','failed','refunded')),
+    intent_id text,
+    expires_at timestamptz,
+    paid_at timestamptz,
+    license_id uuid,
+    emailed_at timestamptz,
+    email_error text,
+    note text,
+    created_at timestamptz not null default now()
+);
+create index if not exists mirai_orders_email_idx on public.mirai_orders (email, created_at desc);
+
+create table if not exists public.mirai_licenses (
+    id uuid primary key,
+    key text not null unique,
+    email text not null,
+    name text not null default '',
+    order_id uuid unique references public.mirai_orders(id),   -- one license per paid order
+    max_devices integer not null default 1,
+    transfers_used integer not null default 0,
+    revoked boolean not null default false,
+    resent_at timestamptz,
+    created_at timestamptz not null default now()
+);
+create index if not exists mirai_licenses_email_idx on public.mirai_licenses (email);
+
+create table if not exists public.mirai_activations (
+    id uuid primary key,
+    license_id uuid not null references public.mirai_licenses(id),
+    device_id text not null,
+    label text not null default '',
+    active boolean not null default true,
+    activated_at timestamptz not null default now(),
+    deactivated_at timestamptz,
+    created_at timestamptz not null default now()
+);
+create index if not exists mirai_activations_lic_idx on public.mirai_activations (license_id, active);
+
+alter table public.mirai_orders enable row level security;
+alter table public.mirai_licenses enable row level security;
+alter table public.mirai_activations enable row level security;
+revoke all on public.mirai_orders, public.mirai_licenses, public.mirai_activations from anon, authenticated;
+
+-- Handy views for the owner (SQL editor only):
+--   select o.created_at, o.email, o.status, l.key from mirai_orders o left join mirai_licenses l on l.order_id = o.id order by o.created_at desc;
+--   update mirai_licenses set revoked = true where key = 'MIRAI-....';          -- refund given
+--   update mirai_licenses set transfers_used = 0 where key = 'MIRAI-....';      -- allow more moves

@@ -1,3 +1,7 @@
 scripts/shots/
 __pycache__/
 *.pyc
+dist/
+secrets/
+node_modules/
+.dev/

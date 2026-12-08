@@ -1,6 +1,6 @@
 """Render images/icon.svg to icon-192.png and icon-512.png with headless Chrome, and smoke-test file:// use."""
 import os, sys, time, base64, shutil, subprocess, tempfile, pathlib
-HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(os.path.dirname(HERE), 'app')
 sys.path.insert(0, HERE)
 from cdp import CDP, http_json
 CHROME = r'C:\Program Files\Google\Chrome\Application\chrome.exe'

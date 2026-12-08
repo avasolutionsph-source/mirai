@@ -4,14 +4,14 @@
 """
 import os, sys, time, json, base64, shutil, subprocess, tempfile, urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(HERE)
+ROOT = os.path.join(os.path.dirname(HERE), "app")
 sys.path.insert(0, HERE)
 from cdp import CDP, http_json  # noqa: E402
 try: sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 except Exception: pass
 
 PORT, CDP_PORT = 8130, 9280
-BASE = 'http://127.0.0.1:%d' % PORT
+BASE = 'http://127.0.0.1:%d/app' % PORT
 CHROME = next(p for p in [r'C:\Program Files\Google\Chrome\Application\chrome.exe', r'C:\Program Files (x86)\Google\Chrome\Application\chrome.exe'] if os.path.exists(p))
 SHOTS = os.path.join(HERE, 'shots'); os.makedirs(SHOTS, exist_ok=True)
 
@@ -22,18 +22,27 @@ def ok(name, cond, info=''):
     else: failed += 1; print('  FAIL', name, '--', info)
 
 profile = tempfile.mkdtemp(prefix='mirai-chrome-')
-procs = [subprocess.Popen([sys.executable, '-m', 'http.server', str(PORT), '--bind', '127.0.0.1'], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL),
+# The app is licensed: run it from the dev server (real license core, fake payment) and activate first.
+procs = [subprocess.Popen(['node', os.path.join(os.path.dirname(ROOT), 'server', 'dev-server.mjs'), str(PORT)], cwd=os.path.dirname(ROOT), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL),
          subprocess.Popen([CHROME, '--headless=new', '--disable-gpu', '--no-first-run', '--user-data-dir=' + profile, '--remote-debugging-port=%d' % CDP_PORT, '--window-size=1366,860', 'about:blank'],
                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)]
 try:
     for _ in range(80):
         try: urllib.request.urlopen(BASE + '/index.html', timeout=2).read(10); http_json(CDP_PORT, '/json/version'); break
         except Exception: time.sleep(0.25)
+    def api(path, body):
+        req = urllib.request.Request(BASE.replace('/app', '') + path, data=json.dumps(body).encode(), headers={'Content-Type': 'application/json'}, method='POST')
+        return json.loads(urllib.request.urlopen(req, timeout=10).read())
+    order = api('/api/mirai-license?action=start', {'email': 'juan@example.com'})['orderId']
+    api('/api/dev/pay', {'orderId': order})
+    key = api('/api/mirai-license?action=poll', {'orderId': order})['key']
+    DEV = 'dev-test00000000000000'
+    LIC_TOKEN = api('/api/mirai-license?action=activate', {'email': 'juan@example.com', 'key': key, 'deviceId': DEV})['token']
     t = http_json(CDP_PORT, '/json/new?about:blank', method='PUT')
     c = CDP(t['webSocketDebuggerUrl']); c.sock.settimeout(60)
     c.send('Runtime.enable'); c.send('Page.enable'); c.send('Network.enable'); c.send('Network.setCacheDisabled', {'cacheDisabled': True})
     c.send('Emulation.setDeviceMetricsOverride', {'width': 1366, 'height': 860, 'deviceScaleFactor': 1, 'mobile': False})
-    c.send('Page.addScriptToEvaluateOnNewDocument', {'source': "window.__errs=[];addEventListener('error',function(e){__errs.push(String(e.message||e))});addEventListener('unhandledrejection',function(e){__errs.push('rej '+String(e.reason))});window.print=function(){window.__printed=(window.__printed||0)+1;};window.prompt=function(){return 'Pastries';};"})
+    c.send('Page.addScriptToEvaluateOnNewDocument', {'source': "window.__errs=[];addEventListener('error',function(e){__errs.push(String(e.message||e))});addEventListener('unhandledrejection',function(e){__errs.push('rej '+String(e.reason))});window.print=function(){window.__printed=(window.__printed||0)+1;};window.prompt=function(){return 'Pastries';};" + "localStorage.setItem('mirai_device'," + json.dumps(DEV) + ");localStorage.setItem('mirai_license'," + json.dumps(LIC_TOKEN) + ");localStorage.setItem('mirai_lic_checked',String(Date.now()));"})
 
     def shot(name, h=None):
         if h: c.send('Emulation.setDeviceMetricsOverride', {'width': 1366, 'height': h, 'deviceScaleFactor': 1, 'mobile': False})

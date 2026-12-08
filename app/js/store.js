@@ -5,7 +5,8 @@
 window.Store = (function () {
     'use strict';
     var KEY = 'mirai_data_v1';
-    var SNAP = 'mirai_snap_';          // + YYYY-MM-DD, one automatic copy per day, newest 3 kept
+    var SNAP = 'mirai_snap_';
+    var DEMO = false;          // + YYYY-MM-DD, one automatic copy per day, newest 3 kept
     var S = null;
 
     var EXPENSE_CATS = ['Ingredients', 'Utilities', 'Transportation', 'Rent', 'Salaries', 'Supplies', 'Other'];
@@ -78,7 +79,10 @@ window.Store = (function () {
             return false;
         }
     }
+    // Demo (`?demo=1`): its own storage slot, no daily copies, never touches the real data.
+    function useDemo() { DEMO = true; KEY = 'mirai_demo_v1'; try { localStorage.removeItem(KEY); } catch (e) {} }
     function snapshot() {
+        if (DEMO) return;
         var k = SNAP + dayKey();
         try {
             if (localStorage.getItem(k)) return;
@@ -497,7 +501,7 @@ window.Store = (function () {
     return {
         EXPENSE_CATS: EXPENSE_CATS, METHODS: METHODS, TYPES: TYPES, UNITS: UNITS, OUT_REASONS: OUT_REASONS, MONTHS: MONTHS,
         uid: uid, r2: r2, r3: r3, dayKey: dayKey, parseDay: parseDay, startOfDay: startOfDay, addDays: addDays, hashPin: hashPin,
-        load: load, init: init, data: data, save: save, snapshots: snapshots, restoreSnapshot: restoreSnapshot,
+        load: load, init: init, useDemo: useDemo, isDemo: function () { return DEMO; }, data: data, save: save, snapshots: snapshots, restoreSnapshot: restoreSnapshot,
         exportData: exportData, importData: importData, wipe: wipe, bytesUsed: bytesUsed,
         users: users, findUser: findUser, addUser: addUser, setPin: setPin, checkPin: checkPin, userByPin: userByPin, ownersActive: ownersActive,
         findProduct: findProduct, findStock: findStock, productCost: productCost, recipeCost: recipeCost, canMake: canMake,

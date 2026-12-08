@@ -1,0 +1,144 @@
+/* MIRAI website: buy (QR Ph via the license service), show + email the key, download, resend. */
+(function () {
+    'use strict';
+    var C = window.MIRAI_CONFIG || {};
+    var $ = function (s, r) { return (r || document).querySelector(s); };
+    var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+    var PENDING = 'mirai_site_order';
+
+    // brand marks + small things
+    if (window.BRAND) {
+        $('#logoMark').innerHTML = lock(false);
+        $('#logoMark2').innerHTML = lock(false);
+        $('#logoMark3').innerHTML = lock(false);
+    }
+    function lock() { return '<span class="lk">' + BRAND.wordmark('#111214', '#d32030') + '<span class="lk-bar"></span><span class="lk-kanji">未来</span></span><span class="lk-tag">Business Software Solutions</span>'; }
+    $('#yr').textContent = new Date().getFullYear();
+    if (C.APP_URL) { $$('a[href="app/"]').forEach(function (a) { a.href = C.APP_URL; }); $$('a[href="app/?demo=1"]').forEach(function (a) { a.href = C.APP_URL + '?demo=1'; }); }
+    if (C.DOWNLOAD_URL) $$('a[href="downloads/MIRAI.zip"]').forEach(function (a) { a.href = C.DOWNLOAD_URL; });
+    var support = C.SUPPORT_EMAIL || '';
+    $('#contactLink').href = support ? 'mailto:' + support : '#faq';
+    $('#menuBtn').addEventListener('click', function () { document.body.classList.toggle('menu-open'); });
+    $$('#navLinks a').forEach(function (a) { a.addEventListener('click', function () { document.body.classList.remove('menu-open'); }); });
+
+    function toast(msg) {
+        var t = $('#toast'); t.textContent = msg; t.hidden = false;
+        clearTimeout(toast.t); toast.t = setTimeout(function () { t.hidden = true; }, 2600);
+    }
+
+    // ------------------------------------------------------------------ api
+    function api(action, body) {
+        return fetch(C.API + '?action=' + action, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) })
+            .then(function (r) {
+                return r.json().catch(function () { return {}; }).then(function (j) {
+                    if (!r.ok) { var e = new Error(j.message || 'Something went wrong. Please try again.'); e.code = j.error; throw e; }
+                    return j;
+                });
+            }, function () { throw new Error('Cannot reach the payment server. Check your internet and try again.'); });
+    }
+
+    // --------------------------------------------------------------- dialogs
+    function open(id) { var d = $(id); d.hidden = false; document.body.classList.add('dlg-open'); setTimeout(function () { var i = $('input', d); if (i) i.focus(); }, 30); }
+    function close(id) { $(id).hidden = true; document.body.classList.remove('dlg-open'); if (id === '#buyDlg') stopPoll(); }
+    $$('.dlg-wrap').forEach(function (w) {
+        w.addEventListener('mousedown', function (e) { if (e.target === w) close('#' + w.id); });
+        $$('[data-close]', w).forEach(function (b) { b.addEventListener('click', function () { close('#' + w.id); }); });
+    });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (!$('#buyDlg').hidden) close('#buyDlg'); if (!$('#resendDlg').hidden) close('#resendDlg'); } });
+    function step(name) { $$('#buyDlg .dlg-step').forEach(function (s) { s.hidden = s.getAttribute('data-step') !== name; }); }
+
+    $$('[data-buy]').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); startBuy(); }); });
+    $$('[data-resend]').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); $('#resendOut').textContent = ''; open('#resendDlg'); }); });
+
+    function startBuy() {
+        var pend = null;
+        try { pend = JSON.parse(localStorage.getItem(PENDING) || 'null'); } catch (e) {}
+        if (pend && pend.orderId && pend.expiresAt && Date.parse(pend.expiresAt) > Date.now()) { showPay(pend); open('#buyDlg'); return; }
+        step('form'); $('#buyErr').textContent = ''; open('#buyDlg');
+    }
+
+    // ------------------------------------------------------------------ buy
+    $('#buyForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var f = e.target, err = $('#buyErr'), go = $('#buyGo');
+        var email = f.email.value.trim();
+        if (email.toLowerCase() !== f.email2.value.trim().toLowerCase()) { err.textContent = 'The two emails do not match.'; return; }
+        err.textContent = ''; go.disabled = true; go.textContent = 'Making your QR code…';
+        api('start', { email: email, name: f.name.value.trim() }).then(function (r) {
+            var pend = { orderId: r.orderId, qrImage: r.qrImage, expiresAt: r.expiresAt, email: email };
+            try { localStorage.setItem(PENDING, JSON.stringify(pend)); } catch (x) {}
+            showPay(pend);
+        }).catch(function (x) { err.textContent = x.message; })
+            .then(function () { go.disabled = false; go.textContent = 'Pay ₱499 with QR Ph'; });
+    });
+
+    var pollT = null, tickT = null, cur = null;
+    function stopPoll() { clearTimeout(pollT); clearInterval(tickT); pollT = tickT = null; }
+    function showPay(p) {
+        cur = p; step('pay');
+        $('#qrImg').src = p.qrImage || '';
+        $('#payStatus').textContent = 'Waiting for your payment…';
+        $('#devPay').hidden = !C.DEV;
+        stopPoll();
+        tickT = setInterval(tick, 1000); tick();
+        poll();
+    }
+    function tick() {
+        var left = Math.max(0, Math.floor((Date.parse(cur.expiresAt) - Date.now()) / 1000));
+        $('#payTimer').textContent = Math.floor(left / 60) + ':' + ('0' + left % 60).slice(-2);
+    }
+    function poll() {
+        api('poll', { orderId: cur.orderId }).then(function (r) {
+            if (r.status === 'paid') return done(r);
+            if (r.status === 'expired' || r.status === 'canceled' || r.status === 'failed') {
+                stopPoll(); try { localStorage.removeItem(PENDING); } catch (x) {}
+                step('expired'); return;
+            }
+            pollT = setTimeout(poll, 3000);
+        }).catch(function () {
+            $('#payStatus').textContent = 'Checking… (connection is slow)';
+            pollT = setTimeout(poll, 5000);
+        });
+    }
+    function done(r) {
+        stopPoll();
+        try { localStorage.removeItem(PENDING); } catch (x) {}
+        step('done');
+        $('#keyBox').textContent = r.key;
+        $('#emailNote').innerHTML = r.emailed ? 'We also sent it to <b>' + esc(r.email) + '</b>.' : 'Write it down now — the email to <b>' + esc(r.email) + '</b> is still on its way.';
+        if (!$('#buyDlg').hidden) return;
+        open('#buyDlg');
+    }
+    function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    $('#retryBuy').addEventListener('click', function () { step('form'); });
+    $('#copyKey').addEventListener('click', function () {
+        var k = $('#keyBox').textContent;
+        (navigator.clipboard ? navigator.clipboard.writeText(k) : Promise.reject()).then(function () { toast('Key copied'); }, function () {
+            var r = document.createRange(); r.selectNodeContents($('#keyBox')); var s = getSelection(); s.removeAllRanges(); s.addRange(r); toast('Key selected — copy it');
+        });
+    });
+    $('#saveQr').addEventListener('click', function (e) {
+        e.preventDefault();
+        var a = document.createElement('a'); a.href = $('#qrImg').src; a.download = 'MIRAI-payment-QR.png';
+        document.body.appendChild(a); a.click(); a.remove();
+    });
+    $('#devPay').addEventListener('click', function () {
+        fetch(C.API.replace(/\/mirai-license$/, '/dev/pay'), { method: 'POST', body: JSON.stringify({ orderId: cur.orderId }) }).then(function () { toast('Payment simulated'); });
+    });
+
+    // A buyer who closed the tab mid-payment comes back to the same QR.
+    try {
+        var p0 = JSON.parse(localStorage.getItem(PENDING) || 'null');
+        if (p0 && p0.orderId && Date.parse(p0.expiresAt) > Date.now() - 60000 && location.hash !== '#nobuy') { showPay(p0); open('#buyDlg'); }
+    } catch (x) {}
+    if (location.hash === '#buy') startBuy();
+
+    // ---------------------------------------------------------------- resend
+    $('#resendForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var out = $('#resendOut'); out.textContent = 'Sending…';
+        api('resend', { email: e.target.email.value.trim() }).then(function () {
+            out.textContent = 'If that email has a MIRAI license, the key is on its way. Check your spam folder too.';
+        }).catch(function (x) { out.textContent = x.message; });
+    });
+})();

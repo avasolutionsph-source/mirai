@@ -1,0 +1,63 @@
+// Local stand-in for production: serves the landing page (/), the app (/app/), the download (/downloads/)
+// and the license API (/api/mirai-license?action=...) using the REAL core.js with an in-memory database,
+// a fake NextPay (pay with the "Simulate payment" button or POST /api/dev/pay) and an outbox instead of email.
+//
+//   node server/dev-server.mjs [port]     → http://127.0.0.1:8140/
+import http from 'node:http';
+import { readFile, mkdir, writeFile } from 'node:fs/promises';
+import { existsSync, readFileSync } from 'node:fs';
+import { extname, join, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createService, HttpError, makeSigner } from './supabase/functions/mirai-license/core.js';
+import { memDb, fakePayments } from './fakes.mjs';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const PORT = Number(process.argv[2] || process.env.PORT || 8140);
+const BASE = `http://127.0.0.1:${PORT}`;
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.zip': 'application/zip', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json' };
+
+const db = memDb(), payments = fakePayments(), outbox = [];
+const priv = existsSync(join(ROOT, 'secrets', 'mirai-signing-key.json'))
+    ? readFileSync(join(ROOT, 'secrets', 'mirai-signing-key.json'), 'utf8') : null;
+if (!priv) { console.error('Missing secrets/mirai-signing-key.json — run: node server/make-signing-key.mjs'); process.exit(1); }
+const svc = createService({
+    db, payments, sign: await makeSigner(priv),
+    mailer: { async send(m) { outbox.push(m); await mkdir(join(ROOT, '.dev', 'outbox'), { recursive: true }); await writeFile(join(ROOT, '.dev', 'outbox', Date.now() + '.html'), m.html); } },
+    config: { siteUrl: BASE + '/', appUrl: BASE + '/app/', supportEmail: 'support@mirai.local' }
+});
+
+function devConfig(forApp) {
+    return `window.MIRAI_CONFIG = Object.assign(window.MIRAI_CONFIG || {}, { API: ${JSON.stringify(BASE + '/api/mirai-license')}, DEV: true${forApp ? '' : `, APP_URL: ${JSON.stringify(BASE + '/app/')}, DOWNLOAD_URL: ${JSON.stringify(BASE + '/downloads/MIRAI.zip')}`} });\n`;
+}
+async function body(req) { let s = ''; for await (const c of req) s += c; try { return s ? JSON.parse(s) : {}; } catch { return {}; } }
+function send(res, code, obj) { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); }
+
+http.createServer(async (req, res) => {
+    const u = new URL(req.url, BASE);
+    try {
+        if (u.pathname === '/api/mirai-license') {
+            if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
+            try { return send(res, 200, await svc.handle(u.searchParams.get('action'), await body(req))); }
+            catch (e) { return send(res, e instanceof HttpError ? e.status : 500, { error: e.code || 'server', message: e.message }); }
+        }
+        if (u.pathname === '/api/dev/pay') { const b = await body(req); return send(res, 200, { ok: payments.pay(b.orderId) }); }
+        if (u.pathname === '/api/dev/expire') { const b = await body(req); return send(res, 200, { ok: payments.expire(b.orderId) }); }
+        if (u.pathname === '/api/dev/outbox') return send(res, 200, outbox.map((m) => ({ to: m.to, subject: m.subject, text: m.text })));
+        if (u.pathname === '/api/dev/db') return send(res, 200, db.T);
+        if (u.pathname === '/js/config.js') { res.writeHead(200, { 'Content-Type': TYPES['.js'] }); return res.end(devConfig(false)); }
+        if (u.pathname === '/app/js/config.js') {
+            const real = await readFile(join(ROOT, 'app', 'js', 'config.js'), 'utf8');
+            res.writeHead(200, { 'Content-Type': TYPES['.js'] }); return res.end(real + '\n' + devConfig(true));
+        }
+        let file;
+        if (u.pathname === '/downloads/MIRAI.zip') file = join(ROOT, 'dist', 'site', 'downloads', 'MIRAI.zip');
+        else if (u.pathname.startsWith('/app/')) file = join(ROOT, 'app', normalize(decodeURIComponent(u.pathname.slice(5))).replace(/^([.][.][\\/])+/, ''));
+        else file = join(ROOT, 'site', normalize(decodeURIComponent(u.pathname)).replace(/^([.][.][\\/])+/, ''));
+        if (file.endsWith('\\') || file.endsWith('/') || !extname(file)) file = join(file, 'index.html');
+        const data = await readFile(file);
+        res.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+        res.end(data);
+    } catch (e) {
+        res.writeHead(404, { 'Content-Type': 'text/plain' }); res.end('not found');
+    }
+}).listen(PORT, '127.0.0.1', () => console.log('MIRAI dev server on ' + BASE + '/'));

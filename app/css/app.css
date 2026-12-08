@@ -395,6 +395,19 @@ body.app #screen { display: flex; height: 100vh; }
     #printArea.paper-a4 { width: 90mm; font-size: 12px; }
 }
 
+/* license */
+.key-input { font-family: ui-monospace, Consolas, monospace; letter-spacing: .06em; text-transform: uppercase; font-size: 16px; }
+.lic-err { color: var(--red); font-weight: 600; font-size: 13px; min-height: 18px; margin: -4px 0 10px; }
+.lic-help { margin-top: 16px; text-align: center; font-size: 13px; }
+.lic-help p { margin: 4px 0; }
+.lic-help a { color: var(--red); font-weight: 600; }
+.lic-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 10px; }
+.lic-grid span { display: block; }
+.lic-grid b { word-break: break-all; }
+.demo-bar { background: var(--ink); color: #fff; padding: 8px 26px; font-size: 13px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.demo-bar b { background: var(--red); padding: 1px 8px; border-radius: 4px; letter-spacing: .08em; }
+.demo-bar a { color: #fff; font-weight: 700; margin-left: auto; }
+
 /* responsive */
 @media (max-width: 1180px) {
     .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -424,7 +437,7 @@ body.app #screen { display: flex; height: 100vh; }
 @media (max-width: 560px) {
     .kpis { grid-template-columns: 1fr 1fr; gap: 10px; }
     .kpi-value { font-size: 20px; }
-    .grid2, .data-grid { grid-template-columns: 1fr; }
+    .grid2, .data-grid, .lic-grid { grid-template-columns: 1fr; }
     .methods { grid-template-columns: 1fr 1fr; }
     .recon { grid-template-columns: 1fr; }
     .bars { gap: 6px; height: 170px; }
