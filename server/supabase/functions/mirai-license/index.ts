@@ -24,6 +24,13 @@ async function service() {
                 np.createPaymentIntent({ accountId: account, ...a }),
             get: (id: string) => np.getPaymentIntent(id),
         },
+        // Refunds go out over InstaPay to the buyer's own GCash/bank (see core.js refundConfirm).
+        payouts: {
+            banks: async () => (await np.listReceivingInstitutions()).filter((b) => b.instapay).map((b) => ({ code: b.code, name: b.name })),
+            send: (a: { externalId: string; amountCentavos: number; bankCode: string; accountName: string; accountNumber: string; memo?: string }) =>
+                np.createRefundPayout({ sourceAccountId: account, amountCents: a.amountCentavos, externalId: a.externalId,
+                    bankCode: a.bankCode, accountName: a.accountName, accountNumber: a.accountNumber, memo: a.memo }),
+        },
         mailer: env("RESEND_API_KEY")
             ? resendMailer(env("RESEND_API_KEY"), env("MIRAI_EMAIL_FROM", "MIRAI <onboarding@resend.dev>"))
             : { send: async () => { throw new Error("RESEND_API_KEY is not set"); } },
@@ -31,6 +38,8 @@ async function service() {
         config: {
             priceCentavos: Number(env("MIRAI_PRICE_CENTAVOS", "49900")) || 49900,
             maxTransfers: Math.max(0, Math.floor(Number(env("MIRAI_SELF_MOVES", "0")) || 0)),
+            refundFeeCentavos: 15000,   // ₱150 cancellation fee (shown on the site before purchase)
+            refundDays: 30,
             siteUrl: env("MIRAI_SITE_URL", "https://mirai.example/"),
             appUrl: env("MIRAI_APP_URL", "https://mirai.example/app/"),
             supportEmail: env("MIRAI_SUPPORT_EMAIL", "support@mirai.example"),

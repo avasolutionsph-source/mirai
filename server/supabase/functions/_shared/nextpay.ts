@@ -545,6 +545,49 @@ export class NextPayClient {
         };
     }
 
+    /**
+     * MIRAI refunds ONLY: send a refund to the CUSTOMER's GCash/bank.
+     * Unlike createPayoutRequest (merchant's own account), this one takes a destination, so it must only
+     * ever be called by mirai-license's refundConfirm: fixed amount (order amount minus the fee, never
+     * from the request), one per paid order, inside the refund window, after the buyer confirmed from
+     * their email. Amount is capped here too.
+     */
+    async createRefundPayout(args: {
+        sourceAccountId: string;
+        amountCents: number;
+        externalId: string;
+        bankCode: string;
+        accountName: string;
+        accountNumber: string;
+        memo?: string;
+    }): Promise<{ id: string; status: string; amountCents: number }> {
+        if (!args.sourceAccountId) throw new Error("createRefundPayout: missing sourceAccountId");
+        if (!Number.isInteger(args.amountCents) || args.amountCents <= 0 || args.amountCents > 100000) {
+            throw new Error(`createRefundPayout: amount out of range: ${args.amountCents}`);
+        }
+        if (!/^mirai-refund-[0-9a-f-]{36}$/.test(args.externalId)) throw new Error("createRefundPayout: bad externalId");
+        if (!/^[A-Z0-9]{8,11}$/.test(args.bankCode)) throw new Error("createRefundPayout: bad bank code");
+        if (!/^\d{6,20}$/.test(args.accountNumber)) throw new Error("createRefundPayout: bad account number");
+        const data = await this.request("POST", "/v2/payout-requests", {
+            body: {
+                source_account_id: args.sourceAccountId,
+                amount_cents: args.amountCents,
+                currency: "PHP",
+                settlement_rail: "instapay",
+                status: "published",
+                external_id: args.externalId,
+                settlement_account: {
+                    bank_account_name: args.accountName.slice(0, 80),
+                    bank_account_number: args.accountNumber,
+                    bank_code: args.bankCode,
+                },
+                ...(args.memo ? { payout_memo: args.memo.slice(0, 60) } : {}),
+            },
+            idempotencyKey: `payout-${args.externalId}`,
+        });
+        return { id: String(data.id ?? ""), status: String(data.status ?? ""), amountCents: Number(data.amount_cents ?? 0) };
+    }
+
     async cancelPaymentIntent(id: string, reason?: string): Promise<PaymentIntentResult> {
         if (!id) throw new Error("cancelPaymentIntent: kailangan ang id");
         const data = await this.request(

@@ -9,18 +9,19 @@ import { existsSync, readFileSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createService, HttpError, makeSigner } from './supabase/functions/mirai-license/core.js';
-import { memDb, fakePayments } from './fakes.mjs';
+import { memDb, fakePayments, fakePayouts } from './fakes.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const PORT = Number(process.argv[2] || process.env.PORT || 8140);
 const BASE = `http://127.0.0.1:${PORT}`;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.zip': 'application/zip', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json' };
 
-const db = memDb(), payments = fakePayments(), outbox = [];
+const db = memDb(), payments = fakePayments(), payouts = fakePayouts(), outbox = [];
 const priv = existsSync(join(ROOT, 'secrets', 'mirai-signing-key.json'))
     ? readFileSync(join(ROOT, 'secrets', 'mirai-signing-key.json'), 'utf8') : null;
 if (!priv) { console.error('Missing secrets/mirai-signing-key.json — run: node server/make-signing-key.mjs'); process.exit(1); }
 const svc = createService({
+    payouts,
     db, payments, sign: await makeSigner(priv),
     mailer: { async send(m) { outbox.push(m); await mkdir(join(ROOT, '.dev', 'outbox'), { recursive: true }); await writeFile(join(ROOT, '.dev', 'outbox', Date.now() + '.html'), m.html); } },
     config: { siteUrl: BASE + '/', appUrl: BASE + '/app/', supportEmail: 'support@mirai.local' }
@@ -44,6 +45,8 @@ http.createServer(async (req, res) => {
         if (u.pathname === '/api/dev/expire') { const b = await body(req); return send(res, 200, { ok: payments.expire(b.orderId) }); }
         if (u.pathname === '/api/dev/outbox') return send(res, 200, outbox.map((m) => ({ to: m.to, subject: m.subject, text: m.text })));
         if (u.pathname === '/api/dev/db') return send(res, 200, db.T);
+        if (u.pathname === '/api/dev/payouts') return send(res, 200, payouts.sent);
+        if (u.pathname === '/api/dev/payout-fail') { const b = await body(req); payouts.failNext(b.n || 1); return send(res, 200, { ok: true }); }
         // What support does when a customer changes computers (same as the SQL in sql/mirai-license-setup.sql).
         if (u.pathname === '/api/dev/free') {
             const b = await body(req), lic = db.T.mirai_licenses.find((l) => l.key === b.key);

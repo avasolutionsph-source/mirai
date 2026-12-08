@@ -1,7 +1,7 @@
 // In-memory stand-ins for the database and NextPay — used by the dev server and the tests.
 // ---------------------------------------------------------------- in-memory db
 export function memDb() {
-    const T = { mirai_orders: [], mirai_licenses: [], mirai_activations: [] };
+    const T = { mirai_orders: [], mirai_licenses: [], mirai_activations: [], mirai_refunds: [] };
     const UNIQUE = { mirai_licenses: ['key', 'order_id'] };
     const match = (r, f) => Object.entries(f || {}).every(([k, v]) => k === 'created_after' ? r.created_at > v : (v === null ? r[k] == null : r[k] === v));
     return {
@@ -15,6 +15,20 @@ export function memDb() {
         },
         async patch(t, f, p) { T[t].filter((r) => match(r, f)).forEach((r) => Object.assign(r, p)); },
         async patchIf(t, f, p) { const rows = T[t].filter((r) => match(r, f)); rows.forEach((r) => Object.assign(r, p)); return rows.length > 0; }
+    };
+}
+// Fake NextPay payouts for refunds. `fail` makes the next N sends throw (gateway down / insufficient funds).
+export function fakePayouts(opts = {}) {
+    const sent = []; let fail = opts.fail || 0;
+    return {
+        sent,
+        failNext(n) { fail = n; },
+        async banks() { return [{ code: 'GCSHPHM2XXX', name: 'GCash' }, { code: 'BOPIPHMMXXX', name: 'BPI' }, { code: 'PAPHPHM1XXX', name: 'Maya' }]; },
+        async send(a) {
+            if (fail-- > 0) throw new Error('INSUFFICIENT_FUNDS');
+            if (sent.some((x) => x.externalId === a.externalId)) return { id: 'po_' + a.externalId, status: 'published' };   // idempotent
+            sent.push({ ...a }); return { id: 'po_' + a.externalId, status: 'published' };
+        }
     };
 }
 export function fakePayments() {

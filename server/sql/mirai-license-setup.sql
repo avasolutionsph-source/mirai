@@ -43,10 +43,36 @@ create table if not exists public.mirai_activations (
 );
 create index if not exists mirai_activations_lic_idx on public.mirai_activations (license_id, active);
 
+create table if not exists public.mirai_refunds (
+    id uuid primary key,
+    order_id uuid not null references public.mirai_orders(id),
+    license_id uuid not null references public.mirai_licenses(id),
+    email text not null,
+    amount_centavos integer not null,          -- what the customer gets back (price minus the fee)
+    fee_centavos integer not null,
+    bank_code text not null,
+    bank_name text not null default '',
+    account_name text not null,
+    account_number text not null,
+    status text not null default 'awaiting' check (status in ('awaiting','sending','sent','failed')),
+    token_hash text not null unique,            -- sha256 of the emailed confirm link; the link itself is never stored
+    expires_at timestamptz not null,
+    confirmed_at timestamptz,
+    payout_id text,
+    payout_status text,
+    sent_at timestamptz,
+    error text,
+    created_at timestamptz not null default now()
+);
+create index if not exists mirai_refunds_order_idx on public.mirai_refunds (order_id);
+-- at most one refund in flight or done per order
+create unique index if not exists mirai_refunds_one_per_order on public.mirai_refunds (order_id) where status in ('sending','sent','failed');
+
 alter table public.mirai_orders enable row level security;
 alter table public.mirai_licenses enable row level security;
 alter table public.mirai_activations enable row level security;
-revoke all on public.mirai_orders, public.mirai_licenses, public.mirai_activations from anon, authenticated;
+alter table public.mirai_refunds enable row level security;
+revoke all on public.mirai_orders, public.mirai_licenses, public.mirai_activations, public.mirai_refunds from anon, authenticated;
 
 -- Handy views for the owner (SQL editor only):
 --   select o.created_at, o.email, o.status, l.key from mirai_orders o left join mirai_licenses l on l.order_id = o.id order by o.created_at desc;

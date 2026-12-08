@@ -1,0 +1,132 @@
+<!-- GENERATED from site/src by scripts/make_pages.py — do not edit -->
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Refund — MIRAI Business Systems</title>
+    <meta name="description" content="30-day money-back guarantee: request your MIRAI refund and get ₱349 back to your GCash or bank automatically.">
+    <meta name="theme-color" content="#111214">
+    <meta property="og:title" content="MIRAI — Stop paying monthly for your business software">
+    <meta property="og:description" content="Offline POS for cafés and restaurants. ₱499 one-time, lifetime license.">
+    <meta property="og:image" content="img/hero-photo.jpg">
+    <link rel="icon" href="img/icon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="css/site.css?v=2">
+</head>
+<body>
+<header class="nav">
+    <div class="wrap nav-row">
+        <a href="/" class="logo" aria-label="MIRAI home"><span id="logoMark"></span></a>
+        <nav class="nav-links" id="navLinks">
+            <a href="/">Home</a><a href="/features">Features</a><a href="/pricing">Pricing</a><a href="/how-it-works">How it works</a><a href="/download">Download</a><a href="/faq">FAQ</a>
+        </nav>
+        <a href="#buy" class="btn btn-red" data-buy>Get MIRAI</a>
+        <button class="menu-btn" id="menuBtn" aria-label="Menu"><span></span><span></span><span></span></button>
+    </div>
+</header>
+
+<main>
+<section class="page-hero"><div class="wrap"><p class="jp">返金</p><h1>Refund</h1><p>Changed your mind within 30 days? Get <b>₱349</b> back (₱499 minus the ₱150 cancellation fee), sent straight to your GCash or bank.</p></div></section>
+<section class="wrap section tight">
+    <div class="rf" id="rfAsk">
+        <h3>Request a refund</h3>
+        <p class="muted">We email you a link to confirm. When you confirm, the money is sent right away and your MIRAI license stops working.</p>
+        <form id="refundForm" autocomplete="off">
+            <label>Email you bought with<input name="email" type="email" required maxlength="120" autocomplete="email"></label>
+            <label>License key<input name="key" required maxlength="40" placeholder="MIRAI-XXXX-XXXX-XXXX-XXXX" spellcheck="false" autocapitalize="characters"></label>
+            <label>Send the refund to<select name="bank" required><option value="">Loading banks and e-wallets…</option></select></label>
+            <label>Account name<input name="name" required maxlength="80" placeholder="Exactly as on your GCash or bank account"></label>
+            <label>Account or mobile number<input name="number" required maxlength="24" inputmode="numeric" placeholder="e.g. 09171234567"></label>
+            <div class="rf-sum" id="rfSum"><span>You get back</span><b>₱349</b><small>₱499 − ₱150 cancellation fee</small></div>
+            <p class="rf-err" id="rfErr"></p>
+            <button class="btn btn-red btn-lg block" type="submit" id="rfGo">Email me the confirmation link</button>
+        </form>
+        <p class="tiny muted">Refunds are available for 30 days from purchase, once per license. Lost your key? <a href="#" data-resend>Resend my key</a>.</p>
+    </div>
+    <div class="rf" id="rfSent" hidden>
+        <h3>Check your email</h3>
+        <p>We sent a confirmation link to <b id="rfSentTo"></b>. Open it within 24 hours and press <b>Confirm refund</b>. Check your spam folder too.</p>
+    </div>
+    <div class="rf" id="rfConfirm" hidden>
+        <h3>Confirm your refund</h3>
+        <p class="muted">The money is sent right away to the account in your email, and your MIRAI license stops working. This cannot be undone.</p>
+        <p class="rf-err" id="rfCErr"></p>
+        <button class="btn btn-red btn-lg block" id="rfCGo">Confirm refund</button>
+    </div>
+    <div class="rf" id="rfDone" hidden>
+        <h3 id="rfDoneH">Refund sent</h3>
+        <p id="rfDoneP"></p>
+    </div>
+</section>
+</main>
+
+<footer class="foot">
+    <div class="wrap foot-row">
+        <span id="logoMark3"></span>
+        <div class="foot-tag"><span class="jp">テクノロジーで、飲食ビジネスの未来をつくる。</span><span>Creating the future of food and beverage businesses through technology.</span></div>
+        <nav><a href="/faq">Support</a><a href="#" data-resend>Resend my key</a><a href="/refund">Refund</a><a href="#" id="contactLink">Contact</a></nav>
+    </div>
+    <div class="wrap foot-small">© <span id="yr"></span> MIRAI Business Systems</div>
+</footer>
+
+<!-- Buy dialog -->
+<div class="dlg-wrap" id="buyDlg" hidden>
+    <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="buyTitle">
+        <button class="dlg-x" data-close aria-label="Close">×</button>
+        <div class="dlg-step" data-step="form">
+            <h3 id="buyTitle">Get MIRAI — ₱499 lifetime</h3>
+            <p class="muted">Your license key is sent to this email. Use one you can open now.</p>
+            <form id="buyForm" autocomplete="on">
+                <label>Your name<input name="name" maxlength="80" autocomplete="name" placeholder="Juan Dela Cruz"></label>
+                <label>Email<input name="email" type="email" required maxlength="120" autocomplete="email" placeholder="you@email.com"></label>
+                <label>Email again<input name="email2" type="email" required maxlength="120" autocomplete="off"></label>
+                <div class="sum"><span>MIRAI Business Systems · lifetime license, 1 device</span><b>₱499.00</b></div>
+                <div class="err" id="buyErr"></div>
+                <button class="btn btn-red btn-lg block" type="submit" id="buyGo">Pay ₱499 with QR Ph</button>
+                <p class="tiny muted">GCash · Maya · any bank app with QR Ph. 30-day money-back guarantee (₱150 cancellation fee).</p>
+            </form>
+        </div>
+        <div class="dlg-step" data-step="pay" hidden>
+            <h3>Scan to pay ₱499</h3>
+            <p class="muted">Open GCash, Maya or your bank app → <b>Scan QR</b> / <b>Pay QR</b> → pay exactly <b>₱499.00</b>.</p>
+            <div class="qr-box"><img id="qrImg" alt="QR Ph code for ₱499"></div>
+            <div class="pay-status"><span class="spin"></span><span id="payStatus">Waiting for your payment…</span></div>
+            <div class="pay-meta"><span>Code expires in <b id="payTimer">15:00</b></span><a href="#" id="saveQr">Save QR</a></div>
+            <p class="tiny muted">Paying from this phone? Save the QR, then in your app choose “Upload QR” from your gallery. Keep this page open.</p>
+            <button class="btn btn-ghost block" id="devPay" hidden>Simulate payment (dev only)</button>
+        </div>
+        <div class="dlg-step" data-step="expired" hidden>
+            <h3>The QR code expired</h3>
+            <p class="muted">No payment was received. You can make a new code.</p>
+            <button class="btn btn-red btn-lg block" id="retryBuy">Make a new QR code</button>
+        </div>
+        <div class="dlg-step" data-step="done" hidden>
+            <div class="done-ic">✓</div>
+            <h3>Thank you! Here is your license key</h3>
+            <div class="key-box" id="keyBox"></div>
+            <button class="btn btn-ghost block" id="copyKey">Copy key</button>
+            <p class="muted center" id="emailNote"></p>
+            <div class="done-acts"><a class="btn btn-red" id="doneOpen" href="app/" target="_blank" rel="noopener">Open MIRAI</a><a class="btn btn-dark" id="doneDl" href="downloads/MIRAI-Setup.exe" download>Download for Windows</a></div>
+            <p class="tiny muted center">Keep the key. You need it with your email to activate MIRAI.</p>
+        </div>
+    </div>
+</div>
+
+<!-- Resend dialog -->
+<div class="dlg-wrap" id="resendDlg" hidden>
+    <div class="dlg sm" role="dialog" aria-modal="true">
+        <button class="dlg-x" data-close aria-label="Close">×</button>
+        <h3>Resend my key</h3>
+        <p class="muted">Enter the email you paid with. If it has a MIRAI license, we email the key again.</p>
+        <form id="resendForm"><label>Email<input name="email" type="email" required maxlength="120"></label>
+            <button class="btn btn-red block" type="submit">Send my key</button></form>
+        <p class="muted center" id="resendOut"></p>
+    </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+<script src="js/config.js?v=1"></script>
+<script src="app/js/brand.js?v=4"></script>
+<script src="js/site.js?v=2"></script>
+</body>
+</html>

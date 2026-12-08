@@ -1,6 +1,6 @@
 // node server/core.test.mjs — license service rules, with the in-memory db and fake NextPay.
 import { createService, makeSigner, normKey, newKey, KEY_ALPHABET } from './supabase/functions/mirai-license/core.js';
-import { memDb, fakePayments } from './fakes.mjs';
+import { memDb, fakePayments, fakePayouts } from './fakes.mjs';
 
 let pass = 0, fail = 0;
 const ok = (n, c, info) => { if (c) { pass++; console.log('  PASS', n); } else { fail++; console.log('  FAIL', n, '--', JSON.stringify(info)); } };
@@ -15,10 +15,11 @@ async function verify(token) {
     return good ? JSON.parse(new TextDecoder().decode(b(body))) : null;
 }
 function setup(opts = {}) {
-    const db = memDb(), pay = fakePayments(), mails = [];
+    const db = memDb(), pay = fakePayments(), mails = [], po = fakePayouts();
+    let clock = opts.clock || null;
     let failMail = opts.failMail || 0;
     const mailer = { async send(m) { if (failMail-- > 0) throw new Error('smtp down'); mails.push(m); } };
-    return { db, pay, mails, svcP: makeSigner(priv).then((sign) => createService({ db, payments: pay, mailer, sign, config: Object.assign({ appUrl: 'https://x/app/', siteUrl: 'https://x/' }, opts.config || {}) })) };
+    return { db, pay, mails, po, svcP: makeSigner(priv).then((sign) => createService({ db, payments: pay, payouts: po, mailer, sign, now: clock ? () => clock.t : undefined, config: Object.assign({ appUrl: 'https://x/app/', siteUrl: 'https://x/' }, opts.config || {}) })) };
 }
 
 console.log('keys');
@@ -109,6 +110,61 @@ console.log('resend');
     ok('known address: key emailed again', mails.length === n + 1 && mails[n].to === 'd@x.com');
     await svc.handle('resend', { email: 'd@x.com' });
     ok('second resend within 10 minutes: skipped', mails.length === n + 1);
+}
+
+console.log('refunds: 30 days, ₱150 fee, email-confirmed, one payout, license revoked');
+{
+    const clock = { t: Date.now() };
+    const { db, pay, mails, po, svcP } = setup({ clock }); const svc = await svcP;
+    const s = await svc.handle('start', { email: 'r@x.com', name: 'Rhea' }); pay.pay(s.orderId);
+    const { key } = await svc.handle('poll', { orderId: s.orderId });
+    await svc.handle('activate', { key, email: 'r@x.com', deviceId: 'dev-rrrrrrrrrrrrrrrr' });
+    const info = await svc.handle('refund_info', {});
+    ok('info: ₱349 back, ₱150 fee, 30 days, bank list', info.refundCentavos === 34900 && info.feeCentavos === 15000 && info.days === 30 && info.banks.some((b) => b.code === 'GCSHPHM2XXX'), info);
+    const good = { email: 'r@x.com', key, bankCode: 'GCSHPHM2XXX', accountName: 'Rhea Santos', accountNumber: '0917 123 4567' };
+    ok('wrong key refused', await rejects(svc.handle('refund_request', { ...good, key: 'MIRAI-AAAA-BBBB-CCCC-DDDD' }), 'not_found'));
+    ok('unknown bank refused', await rejects(svc.handle('refund_request', { ...good, bankCode: 'EVILPHM1XXX' }), 'bad_bank'));
+    ok('bad account number refused', await rejects(svc.handle('refund_request', { ...good, accountNumber: '09x7' }), 'bad_number'));
+    ok('amount from the request is ignored', (await svc.handle('refund_request', { ...good, amountCentavos: 99999999 })).refundCentavos === 34900);
+    const mail = mails[mails.length - 1];
+    ok('confirmation emailed to the buyer, with the link, masked number', mail.to === 'r@x.com' && /refund\?t=/.test(mail.text) && /•+4567/.test(mail.text) && !/09171234567/.test(mail.text), mail.text);
+    ok('nothing sent before the email is confirmed', po.sent.length === 0 && !db.T.mirai_licenses[0].revoked);
+    ok('second request within 10 minutes: wait', await rejects(svc.handle('refund_request', good), 'wait'));
+    const token = mail.text.match(/refund\?t=([A-Za-z0-9_-]+)/)[1];
+    ok('link token is not stored', !JSON.stringify(db.T.mirai_refunds).includes(token));
+    ok('garbage link refused', await rejects(svc.handle('refund_confirm', { token: 'x'.repeat(43) }), 'bad_link'));
+    const [c1, c2] = await Promise.all([svc.handle('refund_confirm', { token }), svc.handle('refund_confirm', { token })]);
+    ok('confirm: ₱349 sent once to the given GCash, even when clicked twice at once', c1.status === 'sent' && po.sent.length === 1 && po.sent[0].amountCentavos === 34900 && po.sent[0].accountNumber === '09171234567' && po.sent[0].bankCode === 'GCSHPHM2XXX', { c1, c2, sent: po.sent });
+    ok('license revoked, order refunded', db.T.mirai_licenses[0].revoked === true && db.T.mirai_orders[0].status === 'refunded');
+    ok('refund receipt emailed', mails[mails.length - 1].subject === 'Your MIRAI refund is on its way');
+    ok('the app locks: status says revoked', (await svc.handle('status', { lic: db.T.mirai_licenses[0].id, dev: 'dev-rrrrrrrrrrrrrrrr' })).reason === 'revoked');
+    ok('clicking the link again: no second payout', (await svc.handle('refund_confirm', { token })).status === 'sent' && po.sent.length === 1);
+    ok('cannot ask again after refund', await rejects(svc.handle('refund_request', good), 'already_refunded'));
+}
+{
+    const clock = { t: Date.now() };
+    const { pay, svcP } = setup({ clock }); const svc = await svcP;
+    const s = await svc.handle('start', { email: 'late@x.com' }); pay.pay(s.orderId);
+    const { key } = await svc.handle('poll', { orderId: s.orderId });
+    clock.t += 31 * 86400_000;
+    ok('day 31: refund refused', await rejects(svc.handle('refund_request', { email: 'late@x.com', key, bankCode: 'GCSHPHM2XXX', accountName: 'Late Person', accountNumber: '09170000000' }), 'too_late'));
+}
+{
+    const clock = { t: Date.now() };
+    const { db, pay, mails, po, svcP } = setup({ clock }); const svc = await svcP;
+    const s = await svc.handle('start', { email: 'f@x.com' }); pay.pay(s.orderId);
+    const { key } = await svc.handle('poll', { orderId: s.orderId });
+    await svc.handle('refund_request', { email: 'f@x.com', key, bankCode: 'BOPIPHMMXXX', accountName: 'Fe Cruz', accountNumber: '1234567890' });
+    const token = mails[mails.length - 1].text.match(/refund\?t=([A-Za-z0-9_-]+)/)[1];
+    clock.t += 25 * 3600_000;
+    ok('link older than 24 hours: expired', await rejects(svc.handle('refund_confirm', { token }), 'expired'));
+    clock.t += 10 * 60_000;
+    await svc.handle('refund_request', { email: 'f@x.com', key, bankCode: 'BOPIPHMMXXX', accountName: 'Fe Cruz', accountNumber: '1234567890' });
+    const t2 = mails[mails.length - 1].text.match(/refund\?t=([A-Za-z0-9_-]+)/)[1];
+    po.failNext(1);
+    const r = await svc.handle('refund_confirm', { token: t2 });
+    ok('payout fails: customer told, license still works, support emailed', r.status === 'failed' && !db.T.mirai_licenses[0].revoked && db.T.mirai_orders[0].status === 'paid' && mails.some((m) => m.to === 'support@mirai.example' && /ACTION/.test(m.subject)), r);
+    ok('no second automatic try after a failure', await rejects(svc.handle('refund_request', { email: 'f@x.com', key, bankCode: 'BOPIPHMMXXX', accountName: 'Fe Cruz', accountNumber: '1234567890' }), 'in_progress'));
 }
 
 console.log('\n' + pass + ' pass, ' + fail + ' fail');

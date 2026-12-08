@@ -137,4 +137,46 @@
             out.textContent = 'If that email has a MIRAI license, the key is on its way. Check your spam folder too.';
         }).catch(function (x) { out.textContent = x.message; });
     });
+
+    // ---------------------------------------------------------------- refund page
+    if ($('#refundForm')) (function () {
+        var peso = function (c) { return '₱' + (c / 100).toLocaleString('en-PH', { maximumFractionDigits: 2 }); };
+        function show(id) { ['#rfAsk', '#rfSent', '#rfConfirm', '#rfDone'].forEach(function (x) { $(x).hidden = x !== id; }); }
+        function done(r) {
+            show('#rfDone');
+            if (r.status === 'sent') { $('#rfDoneH').textContent = 'Refund sent'; $('#rfDoneP').textContent = 'We sent ' + peso(r.amountCentavos) + ' to your account. It usually arrives within minutes. A receipt is in your email. Your MIRAI license is now cancelled.'; }
+            else if (r.status === 'failed') { $('#rfDoneH').textContent = 'Refund will be sent by hand'; $('#rfDoneP').textContent = r.message || 'We could not send the refund automatically. We will send it within 3 business days.'; }
+            else { $('#rfDoneH').textContent = 'Refund in progress'; $('#rfDoneP').textContent = 'Your refund is being processed. You will get an email when it is sent.'; }
+        }
+        var token = (location.search.match(/[?&]t=([A-Za-z0-9_-]+)/) || [])[1];
+        if (token) {
+            show('#rfConfirm');
+            // A button, not an automatic confirm: email scanners open links, people press buttons.
+            $('#rfCGo').addEventListener('click', function () {
+                var b = this; b.disabled = true; b.textContent = 'Sending your refund…'; $('#rfCErr').textContent = '';
+                api('refund_confirm', { token: token }).then(done).catch(function (x) { $('#rfCErr').textContent = x.message; b.disabled = false; b.textContent = 'Confirm refund'; });
+            });
+            return;
+        }
+        var f = $('#refundForm');
+        api('refund_info', {}).then(function (r) {
+            f.bank.innerHTML = '<option value="">Choose GCash, Maya or your bank</option>' +
+                r.banks.map(function (b) { return '<option value="' + b.code.replace(/"/g, '') + '">' + b.name.replace(/[<&]/g, '') + '</option>'; }).join('');
+            var g = r.banks.filter(function (b) { return /gcash/i.test(b.name); })[0]; if (g) f.bank.value = g.code;
+            $('#rfSum').innerHTML = '<span>You get back</span><b>' + peso(r.refundCentavos) + '</b><small>' + peso(r.refundCentavos + r.feeCentavos) + ' − ' + peso(r.feeCentavos) + ' cancellation fee</small>';
+        }).catch(function (x) { f.bank.innerHTML = '<option value="">Could not load the list</option>'; $('#rfErr').textContent = x.message; });
+        f.key.addEventListener('input', function () {
+            var raw = f.key.value.toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^MIRAI/, '').slice(0, 16);
+            f.key.value = raw ? 'MIRAI-' + raw.match(/.{1,4}/g).join('-') : '';
+        });
+        f.addEventListener('submit', function (e) {
+            e.preventDefault();
+            var go = $('#rfGo'); go.disabled = true; go.textContent = 'Sending…'; $('#rfErr').textContent = '';
+            var email = f.email.value.trim();
+            api('refund_request', { email: email, key: f.key.value.trim(), bankCode: f.bank.value, accountName: f.name.value.trim(), accountNumber: f.number.value.trim() })
+                .then(function () { $('#rfSentTo').textContent = email; show('#rfSent'); })
+                .catch(function (x) { $('#rfErr').textContent = x.message; })
+                .then(function () { go.disabled = false; go.textContent = 'Email me the confirmation link'; });
+        });
+    })();
 })();

@@ -75,10 +75,47 @@ export function licenseEmail(cfg, lic, name) {
     return { to: lic.email, subject: 'Your MIRAI license key', html, text };
 }
 
+function mask(n) { n = String(n || ''); return n.length > 4 ? '•'.repeat(n.length - 4) + n.slice(-4) : n; }
+function mailShell(cfg, title, inner) {
+    return `<!doctype html><html><body style="margin:0;background:#f4f5f7;font-family:Segoe UI,Arial,sans-serif;color:#111214">
+<div style="max-width:520px;margin:0 auto;padding:28px 18px">
+ <div style="font-size:22px;font-weight:800;letter-spacing:.04em">MIRAI <span style="background:#d32030;color:#fff;font-size:13px;padding:3px 6px;border-radius:2px">未来</span></div>
+ <div style="background:#fff;border-radius:14px;padding:24px;margin-top:16px">
+  <h2 style="margin:0 0 12px;font-size:18px">${esc(title)}</h2>${inner}
+ </div>
+ <p style="text-align:center;font-size:12px;color:#9aa0a8;margin:16px 0 0">MIRAI Business Systems · ${esc(cfg.supportEmail)}</p>
+</div></body></html>`;
+}
+const php = (c) => '₱' + (c / 100).toFixed(2).replace(/\.00$/, '');
+export function refundConfirmEmail(cfg, x) {
+    const rows = `<table style="width:100%;font-size:14px;border-collapse:collapse;margin:0 0 18px">
+<tr><td style="padding:4px 0;color:#6b7078">Refund</td><td style="text-align:right;font-weight:700">${php(x.refundCentavos)}</td></tr>
+<tr><td style="padding:4px 0;color:#6b7078">Cancellation fee</td><td style="text-align:right">${php(x.feeCentavos)}</td></tr>
+<tr><td style="padding:4px 0;color:#6b7078">Send to</td><td style="text-align:right">${esc(x.bankName)}<br>${esc(x.accountName)} · ${esc(mask(x.accountNumber))}</td></tr></table>`;
+    const html = mailShell(cfg, 'Confirm your MIRAI refund', `<p style="margin:0 0 14px">Someone asked to refund the MIRAI license bought with <b>${esc(x.email)}</b>. If it was you, confirm below. The money is sent right away, and the license stops working.</p>${rows}
+<p style="text-align:center;margin:0 0 16px"><a href="${esc(x.link)}" style="display:inline-block;background:#d32030;color:#fff;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:10px">Confirm refund</a></p>
+<p style="margin:0;font-size:13px;color:#6b7078">The link works for ${cfg.refundLinkHours} hours. Didn't ask for this? Ignore this email; nothing will happen.</p>`);
+    const text = `Confirm your MIRAI refund\n\nRefund: ${php(x.refundCentavos)} (cancellation fee ${php(x.feeCentavos)})\nSend to: ${x.bankName}, ${x.accountName}, ${mask(x.accountNumber)}\n\nConfirm: ${x.link}\n\nThe link works for ${cfg.refundLinkHours} hours. Didn't ask for this? Ignore this email.`;
+    return { to: x.email, subject: 'Confirm your MIRAI refund', html, text };
+}
+export function refundSentEmail(cfg, r) {
+    const html = mailShell(cfg, 'Your MIRAI refund is on its way', `<p style="margin:0 0 12px">We sent <b>${php(r.amount_centavos)}</b> to ${esc(r.bank_name)} (${esc(r.account_name)} · ${esc(mask(r.account_number))}). It usually arrives within minutes.</p>
+<p style="margin:0 0 12px">A cancellation fee of ${php(r.fee_centavos)} was deducted. Your MIRAI license is now cancelled.</p>
+<p style="margin:0;font-size:13px;color:#6b7078">Not received after 1 business day? Reply to this email.</p>`);
+    const text = `We sent ${php(r.amount_centavos)} to ${r.bank_name} (${r.account_name}, ${mask(r.account_number)}).\nCancellation fee: ${php(r.fee_centavos)}. Your MIRAI license is now cancelled.\nNot received after 1 business day? Reply to this email.`;
+    return { to: r.email, subject: 'Your MIRAI refund is on its way', html, text };
+}
+export function refundSupportEmail(cfg, r, error) {
+    const text = `A MIRAI refund could not be sent automatically. Send it by hand, then mark it done.\n\nRefund id: ${r.id}\nCustomer: ${r.email}\nAmount: ${php(r.amount_centavos)} (fee ${php(r.fee_centavos)})\nTo: ${r.bank_name} (${r.bank_code}), ${r.account_name}, ${r.account_number}\nError: ${error}\n\nFirst check the NextPay dashboard for a payout with external id mirai-refund-${r.id} (a timeout can still have gone through).\nWhen sent, in the Supabase SQL editor:\n  update mirai_refunds set status='sent', sent_at=now() where id='${r.id}';\n  update mirai_licenses set revoked=true where id='${r.license_id}';\n  update mirai_orders set status='refunded' where id='${r.order_id}';`;
+    return { to: cfg.supportEmail, subject: 'ACTION: MIRAI refund to send by hand (' + php(r.amount_centavos) + ')', html: '<pre style="font:13px Consolas,monospace;white-space:pre-wrap">' + esc(text) + '</pre>', text };
+}
+
 export function createService(deps) {
     const { db, payments, mailer, sign, now } = deps;
+    const payouts = deps.payouts || null;   // refunds: { banks(), send({...}) } — see index.ts
     const cfg = Object.assign({
         priceCentavos: 49900, maxDevices: 1, maxTransfers: 0, intentTtl: 900,
+        refundDays: 30, refundFeeCentavos: 15000, refundLinkHours: 24,
         appUrl: 'https://mirai.example/app/', siteUrl: 'https://mirai.example/', supportEmail: 'support@mirai.example',
         maxPendingPerHour: 5
     }, deps.config || {});
@@ -203,6 +240,96 @@ export function createService(deps) {
         return { ok: true };
     }
 
+    // ------------------------------------------------------------ refunds
+    // 30-day money-back: the customer asks on the site, confirms from their email, and the refund
+    // (price minus the cancellation fee) is sent to their GCash/bank by NextPay payout. The license is
+    // revoked once the payout is accepted, so the app locks at its next online start.
+    // The amount is never taken from the request: it is the order's own amount minus the fee.
+    let bankCache = null;
+    async function banks() {
+        if (!payouts) throw new HttpError(503, 'refunds_off', 'Refunds are not available right now. Email ' + cfg.supportEmail + '.');
+        if (!bankCache || ms() - bankCache.at > 3600_000) bankCache = { at: ms(), list: await payouts.banks() };
+        return bankCache.list;
+    }
+    async function sha256(s) {
+        const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+        return b64url(new Uint8Array(d));
+    }
+    function refundAmounts(order) {
+        const amount = Math.max(0, (order.amount_centavos || 0) - cfg.refundFeeCentavos);
+        return { refundCentavos: amount, feeCentavos: (order.amount_centavos || 0) - amount };
+    }
+    function refundDeadline(order) { return Date.parse(order.paid_at || order.created_at) + cfg.refundDays * 86400_000; }
+
+    async function refundInfo() {
+        const list = await banks();
+        return { refundCentavos: Math.max(0, cfg.priceCentavos - cfg.refundFeeCentavos), feeCentavos: cfg.refundFeeCentavos, days: cfg.refundDays,
+            banks: list.map((b) => ({ code: b.code, name: b.name })) };
+    }
+
+    async function refundRequest(body) {
+        const email = normEmail(body.email), key = normKey(body.key);
+        const bankCode = String(body.bankCode || '').trim();
+        const accountName = String(body.accountName || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+        const accountNumber = String(body.accountNumber || '').replace(/[\s-]/g, '');
+        if (!key || !EMAIL_RE.test(email)) throw new HttpError(400, 'bad_input', 'Enter the email you bought with and your license key.');
+        if (accountName.length < 3 || !/^[\p{L} .,'-]+$/u.test(accountName)) throw new HttpError(400, 'bad_name', 'Enter the account name exactly as it appears on your GCash or bank account.');
+        if (!/^\d{6,20}$/.test(accountNumber)) throw new HttpError(400, 'bad_number', 'Enter the account or mobile number using digits only.');
+        const bank = (await banks()).find((b) => b.code === bankCode);
+        if (!bank) throw new HttpError(400, 'bad_bank', 'Choose your bank or e-wallet from the list.');
+        const lic = await db.one('mirai_licenses', { key });
+        if (!lic || lic.email !== email) throw new HttpError(404, 'not_found', 'That email and key do not match. Check the email we sent you.');
+        if (lic.revoked) throw new HttpError(409, 'already_refunded', 'This license was already refunded or cancelled.');
+        const order = lic.order_id ? await db.one('mirai_orders', { id: lic.order_id }) : null;
+        if (!order || order.status !== 'paid') throw new HttpError(409, 'not_refundable', 'This purchase cannot be refunded online. Email ' + cfg.supportEmail + '.');
+        if (ms() > refundDeadline(order)) throw new HttpError(409, 'too_late', 'The ' + cfg.refundDays + '-day refund period for this purchase has ended.');
+        const rows = await db.many('mirai_refunds', { order_id: order.id });
+        if (rows.some((r) => ['sending', 'sent', 'failed'].includes(r.status))) throw new HttpError(409, 'in_progress', 'A refund for this purchase is already being processed. Email ' + cfg.supportEmail + ' if you have questions.');
+        if (rows.some((r) => r.status === 'awaiting' && ms() - Date.parse(r.created_at) < 10 * 60_000)) throw new HttpError(429, 'wait', 'We already emailed you a confirmation link. Check your inbox (and spam), or try again in 10 minutes.');
+        const token = b64url(crypto.getRandomValues(new Uint8Array(32)));
+        const { refundCentavos, feeCentavos } = refundAmounts(order);
+        const id = crypto.randomUUID();
+        await db.insert('mirai_refunds', { id, order_id: order.id, license_id: lic.id, email, amount_centavos: refundCentavos, fee_centavos: feeCentavos,
+            bank_code: bank.code, bank_name: bank.name, account_name: accountName, account_number: accountNumber,
+            status: 'awaiting', token_hash: await sha256(token), expires_at: new Date(ms() + cfg.refundLinkHours * 3600_000).toISOString(), created_at: iso() });
+        await mailer.send(refundConfirmEmail(cfg, { email, name: lic.name, refundCentavos, feeCentavos, bankName: bank.name, accountName, accountNumber, link: cfg.siteUrl + 'refund?t=' + token }));
+        return { ok: true, refundCentavos, feeCentavos };
+    }
+
+    async function refundConfirm(body) {
+        const token = String(body.token || '');
+        if (!/^[A-Za-z0-9_-]{40,60}$/.test(token)) throw new HttpError(400, 'bad_link', 'This refund link is not valid. Request the refund again.');
+        const r = await db.one('mirai_refunds', { token_hash: await sha256(token) });
+        if (!r) throw new HttpError(404, 'bad_link', 'This refund link is not valid. Request the refund again.');
+        if (r.status === 'sent') return { status: 'sent', amountCentavos: r.amount_centavos };
+        if (r.status !== 'awaiting') return { status: r.status, amountCentavos: r.amount_centavos };
+        if (ms() > Date.parse(r.expires_at)) throw new HttpError(410, 'expired', 'This link has expired. Request the refund again.');
+        const order = await db.one('mirai_orders', { id: r.order_id });
+        const lic = await db.one('mirai_licenses', { id: r.license_id });
+        if (!order || order.status !== 'paid' || !lic || lic.revoked) throw new HttpError(409, 'not_refundable', 'This purchase cannot be refunded online. Email ' + cfg.supportEmail + '.');
+        // Exactly one payout per refund: whoever flips awaiting -> sending wins.
+        if (!await db.patchIf('mirai_refunds', { id: r.id, status: 'awaiting' }, { status: 'sending', confirmed_at: iso() })) {
+            const now2 = await db.one('mirai_refunds', { id: r.id });
+            return { status: now2.status, amountCentavos: r.amount_centavos };
+        }
+        let po;
+        try {
+            po = await payouts.send({ externalId: 'mirai-refund-' + r.id, amountCentavos: r.amount_centavos,
+                bankCode: r.bank_code, accountName: r.account_name, accountNumber: r.account_number, memo: 'MIRAI refund' });
+        } catch (e) {
+            const msg = String(e && e.message || e).slice(0, 300);
+            await db.patch('mirai_refunds', { id: r.id }, { status: 'failed', error: msg });
+            try { await mailer.send(refundSupportEmail(cfg, r, msg)); } catch (e2) { /* logged in the row */ }
+            return { status: 'failed', amountCentavos: r.amount_centavos,
+                message: 'We could not send the refund automatically. Your license still works, and we will send your refund by hand within 3 business days.' };
+        }
+        await db.patch('mirai_refunds', { id: r.id }, { status: 'sent', payout_id: po.id || null, payout_status: po.status || null, sent_at: iso() });
+        await db.patch('mirai_licenses', { id: lic.id }, { revoked: true });
+        await db.patch('mirai_orders', { id: order.id }, { status: 'refunded', note: 'refund ' + r.id });
+        try { await mailer.send(refundSentEmail(cfg, r)); } catch (e) { /* the screen already says it */ }
+        return { status: 'sent', amountCentavos: r.amount_centavos };
+    }
+
     async function handle(action, body) {
         if (action === 'start') return start(body || {});
         if (action === 'poll') return poll(body || {});
@@ -210,9 +337,12 @@ export function createService(deps) {
         if (action === 'resend') return resend(body || {});
         if (action === 'status') return status(body || {});
         if (action === 'price') return { amountCentavos: cfg.priceCentavos };
+        if (action === 'refund_info') return refundInfo();
+        if (action === 'refund_request') return refundRequest(body || {});
+        if (action === 'refund_confirm') return refundConfirm(body || {});
         throw new HttpError(400, 'bad_action', 'Unknown action.');
     }
-    return { handle, start, poll, activate, resend, status, cfg, peso };
+    return { handle, start, poll, activate, resend, status, refundRequest, refundConfirm, cfg, peso };
 }
 
 // PostgREST adapter (service role) — the production `db` for createService.

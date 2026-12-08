@@ -1,0 +1,33 @@
+<!-- title: Refund — MIRAI Business Systems | desc: 30-day money-back guarantee: request your MIRAI refund and get ₱349 back to your GCash or bank automatically. | nav: none -->
+<section class="page-hero"><div class="wrap"><p class="jp">返金</p><h1>Refund</h1><p>Changed your mind within 30 days? Get <b>₱349</b> back (₱499 minus the ₱150 cancellation fee), sent straight to your GCash or bank.</p></div></section>
+<section class="wrap section tight">
+    <div class="rf" id="rfAsk">
+        <h3>Request a refund</h3>
+        <p class="muted">We email you a link to confirm. When you confirm, the money is sent right away and your MIRAI license stops working.</p>
+        <form id="refundForm" autocomplete="off">
+            <label>Email you bought with<input name="email" type="email" required maxlength="120" autocomplete="email"></label>
+            <label>License key<input name="key" required maxlength="40" placeholder="MIRAI-XXXX-XXXX-XXXX-XXXX" spellcheck="false" autocapitalize="characters"></label>
+            <label>Send the refund to<select name="bank" required><option value="">Loading banks and e-wallets…</option></select></label>
+            <label>Account name<input name="name" required maxlength="80" placeholder="Exactly as on your GCash or bank account"></label>
+            <label>Account or mobile number<input name="number" required maxlength="24" inputmode="numeric" placeholder="e.g. 09171234567"></label>
+            <div class="rf-sum" id="rfSum"><span>You get back</span><b>₱349</b><small>₱499 − ₱150 cancellation fee</small></div>
+            <p class="rf-err" id="rfErr"></p>
+            <button class="btn btn-red btn-lg block" type="submit" id="rfGo">Email me the confirmation link</button>
+        </form>
+        <p class="tiny muted">Refunds are available for 30 days from purchase, once per license. Lost your key? <a href="#" data-resend>Resend my key</a>.</p>
+    </div>
+    <div class="rf" id="rfSent" hidden>
+        <h3>Check your email</h3>
+        <p>We sent a confirmation link to <b id="rfSentTo"></b>. Open it within 24 hours and press <b>Confirm refund</b>. Check your spam folder too.</p>
+    </div>
+    <div class="rf" id="rfConfirm" hidden>
+        <h3>Confirm your refund</h3>
+        <p class="muted">The money is sent right away to the account in your email, and your MIRAI license stops working. This cannot be undone.</p>
+        <p class="rf-err" id="rfCErr"></p>
+        <button class="btn btn-red btn-lg block" id="rfCGo">Confirm refund</button>
+    </div>
+    <div class="rf" id="rfDone" hidden>
+        <h3 id="rfDoneH">Refund sent</h3>
+        <p id="rfDoneP"></p>
+    </div>
+</section>

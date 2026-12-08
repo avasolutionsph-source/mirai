@@ -3,7 +3,7 @@ in-memory db, fake NextPay, outbox instead of email) in headless Chrome.
 
   python scripts/test_purchase.py
 """
-import os, sys, time, json, base64, shutil, subprocess, tempfile, urllib.request, pathlib, zipfile
+import os, re, sys, time, json, base64, shutil, subprocess, tempfile, urllib.request, pathlib, zipfile
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 from cdp import CDP, http_json  # noqa: E402
@@ -142,6 +142,29 @@ try:
     go(BASE + '/app/', "!!document.getElementById('licForm') || !!document.querySelector('.user-tiles') || !!document.querySelector('.side')")
     time.sleep(1.0)
     ok('old device: valid offline token, but the online check locks it', js("!!document.getElementById('licForm')"))
+
+    print('6b. 30-day refund: request -> email link -> confirm -> ₱349 payout, license cancelled')
+    go(BASE + '/refund', "document.querySelectorAll('#refundForm select option').length > 2")
+    ok('refund page: banks loaded, GCash preselected, shows ₱349 back and the ₱150 fee', js("document.querySelector('#refundForm').bank.selectedOptions[0].textContent") == 'GCash' and '₱349' in js("document.getElementById('rfSum').textContent") and '₱150' in js("document.getElementById('rfSum').textContent"))
+    shot('26_refund.png')
+    js("const f=document.getElementById('refundForm'); f.email.value='ana@example.com'; f.key.value='%s'; f.name.value='Ana Reyes'; f.number.value='0917 555 1234'; f.requestSubmit(); 1" % key)
+    c.wait_for("!document.getElementById('rfSent').hidden || document.getElementById('rfErr').textContent.length > 0", 10)
+    ok('request accepted: check your email', not js("document.getElementById('rfSent').hidden"), js("document.getElementById('rfErr').textContent"))
+    mail = [m for m in get('/api/dev/outbox') if m['subject'] == 'Confirm your MIRAI refund'][-1]
+    link = re.search(r'(http\S+refund\?t=[A-Za-z0-9_-]+)', mail['text']).group(1)
+    go(link, "!document.getElementById('rfConfirm').hidden")
+    ok('opening the email link does NOT send money by itself', get('/api/dev/payouts') == [])
+    js("document.getElementById('rfCGo').click(); 1")
+    c.wait_for("!document.getElementById('rfDone').hidden || document.getElementById('rfCErr').textContent.length > 0", 15)
+    ok('confirm: refund sent screen', js("document.getElementById('rfDoneH').textContent") == 'Refund sent', js("document.getElementById('rfCErr').textContent"))
+    shot('27_refund_sent.png')
+    po = get('/api/dev/payouts'); db = get('/api/dev/db')
+    ok('exactly one payout of ₱349 to the GCash number given', len(po) == 1 and po[0]['amountCentavos'] == 34900 and po[0]['accountNumber'] == '09175551234' and po[0]['bankCode'] == 'GCSHPHM2XXX', po)
+    ok('license cancelled, order refunded', db['mirai_licenses'][0]['revoked'] is True and db['mirai_orders'][0]['status'] == 'refunded')
+    js("localStorage.removeItem('mirai_lic_checked'); 1")
+    go(BASE + '/app/', "!!document.getElementById('licForm') || !!document.querySelector('.user-tiles') || !!document.querySelector('.side')"); time.sleep(1.0)
+    go(BASE + '/app/', "!!document.getElementById('licForm') || !!document.querySelector('.user-tiles') || !!document.querySelector('.side')")
+    ok('the refunded app locks itself at its next online start', js("!!document.getElementById('licForm')"))
 
     print('7. demo needs no license and keeps nothing')
     js("localStorage.clear(); 1")
