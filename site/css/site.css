@@ -61,6 +61,7 @@ h1, h2, h3 { letter-spacing: -.02em; line-height: 1.15; }
 @media (min-width: 981px) and (max-width: 1240px) { .badges li + li { padding-left: 0; border-left: 0; } }
 .badges b { display: block; color: var(--text); font-size: 13.5px; }
 .badges svg, .feat svg, .g-ic { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.hero-photo { width: 100%; height: auto; border-radius: 20px; box-shadow: 0 30px 70px rgba(16, 18, 22, .22); }
 .device { position: relative; }
 .device-screen { background: #1b1d21; border-radius: 16px; padding: 12px; box-shadow: 0 30px 70px rgba(16, 18, 22, .22); }
 .device-screen img { border-radius: 6px; width: 100%; height: auto; }
