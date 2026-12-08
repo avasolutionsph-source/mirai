@@ -52,12 +52,16 @@ try:
         if h: c.send('Emulation.setDeviceMetricsOverride', {'width': 1366, 'height': 860, 'deviceScaleFactor': 1, 'mobile': False})
     def js(expr): return c.eval('{' + expr + ' }')   # block scope: repeated `const` names never clash
 
-    print('1. first run: setup with sample data')
+    print('1. first run: setup starts empty, then sample data for the rest')
     c.send('Page.navigate', {'url': BASE + '/index.html'})
     c.wait_for("document.readyState==='complete' && !!document.getElementById('setupForm')", 20)
     shot('01_setup.png')
-    js("""(()=>{const f=document.getElementById('setupForm'); f.biz.value='Kape ni Juan'; f.owner.value='Juan'; f.contact.value='0917 123 4567'; f.pin.value='4321'; f.pin2.value='4321'; f.sample.checked=true; f.requestSubmit(); return 1})()""")
+    js("""(()=>{const f=document.getElementById('setupForm'); f.biz.value='Kape ni Juan'; f.owner.value='Juan'; f.contact.value='0917 123 4567'; f.pin.value='4321'; f.pin2.value='4321'; f.requestSubmit(); return 1})()""")
     c.wait_for("document.body.classList.contains('app') && !!document.querySelector('.kpis')", 20)
+    e = js("(()=>{const D=Store.data(); return {box:!!document.querySelector('#setupForm [name=sample]'), users:D.users.length, prods:D.products.length, orders:D.orders.length, exp:D.expenses.length}})()")
+    ok('paid setup starts EMPTY (no sample option, no sample data)', not e['box'] and e['users'] == 1 and e['prods'] == 0 and e['orders'] == 0 and e['exp'] == 0, e)
+    js("(()=>{Store.seedSample(Store.data().users[0]); Store.save(); App.go && App.go('dashboard'); return 1})()")
+    c.send('Page.reload', {}); c.wait_for("document.readyState==='complete' && document.body.classList.contains('app') && !!document.querySelector('.kpis')", 20)
     d = js("(()=>{const D=Store.data(); return {users:D.users.length, prods:D.products.length, orders:D.orders.length, stock:D.stock.length, exp:D.expenses.length, biz:D.settings.bizName, nav:[...document.querySelectorAll('.nav-item')].map(a=>a.dataset.route)}})()")
     ok('setup created owner + sample cashier, products, stock, 30 days of orders', d['users'] == 2 and d['prods'] >= 8 and d['orders'] > 300 and d['stock'] >= 8 and d['exp'] > 5 and d['biz'] == 'Kape ni Juan', d)
     ok('owner sees all 10 modules in the sidebar', d['nav'] == ['dashboard', 'pos', 'transactions', 'products', 'inventory', 'expenses', 'cash', 'reports', 'users', 'settings'], d['nav'])

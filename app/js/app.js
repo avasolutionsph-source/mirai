@@ -82,7 +82,6 @@ window.App = (function () {
             '<label>Contact number<input name="contact" maxlength="40" placeholder="0917 000 0000"></label></div>' +
             '<div class="grid2"><label>Owner PIN (4–6 digits)<input name="pin" required inputmode="numeric" pattern="\\d{4,6}" maxlength="6" type="password"></label>' +
             '<label>Repeat PIN<input name="pin2" required inputmode="numeric" pattern="\\d{4,6}" maxlength="6" type="password"></label></div>' +
-            '<label class="check"><input type="checkbox" name="sample" checked> Start with a sample menu and 30 days of sample sales (to try things out)</label>' +
             '<button class="btn btn-primary btn-lg block" type="submit">Create my business</button>' +
             '</form><div class="auth-foot">Or <a href="#" id="restoreLink">restore from a backup file</a></div></div></div>';
         UI.$('#setupForm').addEventListener('submit', function (e) {
@@ -94,12 +93,11 @@ window.App = (function () {
             d.settings.bizName = f.biz.value.trim();
             d.settings.contact = f.contact.value.trim();
             var owner = Store.addUser(f.owner.value, 'owner', f.pin.value);
-            if (f.sample.checked) Store.seedSample(owner);
             Store.save();
             App.user = owner;
             remember();
             shell();
-            UI.toast(f.sample.checked ? 'Ready. Sample data loaded — the sample cashier PIN is 1111.' : 'Ready. Add your products to start selling.', 'success');
+            UI.toast('Ready. Add your products to start selling.', 'success');
         });
         UI.$('#restoreLink').addEventListener('click', function (e) { e.preventDefault(); restoreFromFile(); });
     }
