@@ -1,6 +1,6 @@
 /* MIRAI website — set these after deploying the license service. */
 window.MIRAI_CONFIG = Object.assign({
-    API: 'https://YOUR-PROJECT.supabase.co/functions/v1/mirai-license',
+    API: 'https://wclxeglgxblfxfykhzrg.supabase.co/functions/v1/mirai-license',
     APP_URL: 'app/',
     DOWNLOAD_URL: 'downloads/MIRAI.zip',
     SUPPORT_EMAIL: 'support@YOUR-DOMAIN',

@@ -17,7 +17,7 @@ Use the AVA Supabase project (not the shared QUEBO one). Paste and run `server/s
 ```bash
 cd server
 npx supabase login
-npx supabase link --project-ref <AVA project ref>
+npx supabase link --project-ref wclxeglgxblfxfykhzrg
 npx supabase secrets set \
   NEXTPAY_CLIENT_ID=pk_live_... NEXTPAY_CLIENT_SECRET=... NEXTPAY_ACCOUNT_ID=<AVA collections account> \
   MIRAI_SIGNING_JWK="$(cat ../secrets/mirai-signing-key.json)" \
@@ -33,7 +33,7 @@ bank app can pay it). The money lands in `NEXTPAY_ACCOUNT_ID`.
 ## 4. Point the website and the app at it
 
 In **both** `site/js/config.js` and `app/js/config.js`, set
-`API: 'https://<AVA project ref>.supabase.co/functions/v1/mirai-license'`
+`API: 'https://wclxeglgxblfxfykhzrg.supabase.co/functions/v1/mirai-license'`
 (and `SITE` in the app, `SUPPORT_EMAIL` in the site). Then bump `?v=` in `app/index.html` and `VERSION` in `app/sw.js`.
 
 ## 5. Website
