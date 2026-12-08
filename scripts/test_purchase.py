@@ -145,7 +145,7 @@ try:
 
     print('6b. 30-day refund: request -> email link -> confirm -> ₱349 payout, license cancelled')
     go(BASE + '/refund', "document.querySelectorAll('#refundForm select option').length > 2")
-    ok('refund page: banks loaded, GCash preselected, shows ₱349 back and the ₱150 fee', js("document.querySelector('#refundForm').bank.selectedOptions[0].textContent") == 'GCash' and '₱349' in js("document.getElementById('rfSum').textContent") and '₱150' in js("document.getElementById('rfSum').textContent"))
+    ok('refund page: banks loaded, GCash preselected, shows ₱349 back and the ₱150 fee', js("document.querySelector('#refundForm').bank.selectedOptions[0].textContent") == 'GCash (G-Xchange)' and '₱349' in js("document.getElementById('rfSum').textContent") and '₱150' in js("document.getElementById('rfSum').textContent"))
     shot('26_refund.png')
     js("const f=document.getElementById('refundForm'); f.email.value='ana@example.com'; f.key.value='%s'; f.name.value='Ana Reyes'; f.number.value='0917 555 1234'; f.requestSubmit(); 1" % key)
     c.wait_for("!document.getElementById('rfSent').hidden || document.getElementById('rfErr').textContent.length > 0", 10)
@@ -159,7 +159,7 @@ try:
     ok('confirm: refund sent screen', js("document.getElementById('rfDoneH').textContent") == 'Refund sent', js("document.getElementById('rfCErr').textContent"))
     shot('27_refund_sent.png')
     po = get('/api/dev/payouts'); db = get('/api/dev/db')
-    ok('exactly one payout of ₱349 to the GCash number given', len(po) == 1 and po[0]['amountCentavos'] == 34900 and po[0]['accountNumber'] == '09175551234' and po[0]['bankCode'] == 'GCSHPHM2XXX', po)
+    ok('exactly one payout of ₱349 to the GCash number given', len(po) == 1 and po[0]['amountCentavos'] == 34900 and po[0]['accountNumber'] == '09175551234' and po[0]['bankCode'] == 'GXCHPHM2XXX', po)
     ok('license cancelled, order refunded', db['mirai_licenses'][0]['revoked'] is True and db['mirai_orders'][0]['status'] == 'refunded')
     js("localStorage.removeItem('mirai_lic_checked'); 1")
     go(BASE + '/app/', "!!document.getElementById('licForm') || !!document.querySelector('.user-tiles') || !!document.querySelector('.side')"); time.sleep(1.0)

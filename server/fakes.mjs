@@ -23,7 +23,7 @@ export function fakePayouts(opts = {}) {
     return {
         sent,
         failNext(n) { fail = n; },
-        async banks() { return [{ code: 'GCSHPHM2XXX', name: 'GCash' }, { code: 'BOPIPHMMXXX', name: 'BPI' }, { code: 'PAPHPHM1XXX', name: 'Maya' }]; },
+        async banks() { return [{ code: 'GXCHPHM2XXX', name: 'G-Xchange' }, { code: 'BOPIPHMMXXX', name: 'BPI' }, { code: 'PAPHPHM1XXX', name: 'Maya' }]; },
         async send(a) {
             if (fail-- > 0) throw new Error('INSUFFICIENT_FUNDS');
             if (sent.some((x) => x.externalId === a.externalId)) return { id: 'po_' + a.externalId, status: 'published' };   // idempotent

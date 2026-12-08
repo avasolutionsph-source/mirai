@@ -261,8 +261,12 @@ export function createService(deps) {
     }
     function refundDeadline(order) { return Date.parse(order.paid_at || order.created_at) + cfg.refundDays * 86400_000; }
 
+    // NextPay lists e-wallets by company name; show the names people know, most used first.
+    const FRIENDLY = { GXCHPHM2XXX: 'GCash (G-Xchange)', PAPHPHM1XXX: 'Maya', MYDBPHM2XXX: 'Maya Bank', SHPHPHM2XXX: 'ShopeePay' };
+    const FIRST = ['GXCHPHM2XXX', 'PAPHPHM1XXX', 'BOPIPHMMXXX', 'BNORPHMMXXX', 'MBTCPHMMXXX', 'UBPHPHMMXXX', 'LANDPHMMXXX', 'PNBMPHMMXXX', 'RCBCPHMMXXX', 'SETCPHMMXXX'];
     async function refundInfo() {
-        const list = await banks();
+        const list = (await banks()).map((b) => ({ code: b.code, name: FRIENDLY[b.code] || b.name }))
+            .sort((x, y) => { const i = FIRST.indexOf(x.code), j = FIRST.indexOf(y.code); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j) || x.name.localeCompare(y.name); });
         return { refundCentavos: Math.max(0, cfg.priceCentavos - cfg.refundFeeCentavos), feeCentavos: cfg.refundFeeCentavos, days: cfg.refundDays,
             banks: list.map((b) => ({ code: b.code, name: b.name })) };
     }
