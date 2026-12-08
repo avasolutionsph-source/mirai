@@ -53,7 +53,9 @@ http.createServer(async (req, res) => {
         if (u.pathname === '/downloads/MIRAI.zip') file = join(ROOT, 'dist', 'site', 'downloads', 'MIRAI.zip');
         else if (u.pathname.startsWith('/app/')) file = join(ROOT, 'app', normalize(decodeURIComponent(u.pathname.slice(5))).replace(/^([.][.][\\/])+/, ''));
         else file = join(ROOT, 'site', normalize(decodeURIComponent(u.pathname)).replace(/^([.][.][\\/])+/, ''));
-        if (file.endsWith('\\') || file.endsWith('/') || !extname(file)) file = join(file, 'index.html');
+        // clean URLs like Netlify: /features → features.html
+        if (!extname(file) && existsSync(file + '.html')) file = file + '.html';
+        else if (file.endsWith('\\') || file.endsWith('/') || !extname(file)) file = join(file, 'index.html');
         const data = await readFile(file);
         res.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
         res.end(data);

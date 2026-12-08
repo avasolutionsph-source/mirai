@@ -2,3 +2,4 @@
 [build]
   command = "python3 scripts/build_site.py"
   publish = "dist/site"
+

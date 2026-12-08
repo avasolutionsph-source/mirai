@@ -4,7 +4,7 @@ import io, os, re
 ROOT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'site')
 SRC = os.path.join(ROOT, 'src')
 layout = io.open(os.path.join(SRC, 'layout.html'), encoding='utf-8').read()
-NAV = ['features', 'pricing', 'how', 'download', 'faq']
+NAV = ['home', 'features', 'pricing', 'how', 'download', 'faq']
 def block(m):
     return io.open(os.path.join(SRC, '_%s.html' % m.group(1)), encoding='utf-8').read()
 for fn in sorted(os.listdir(os.path.join(SRC, 'pages'))):

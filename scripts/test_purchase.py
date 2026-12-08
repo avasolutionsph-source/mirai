@@ -47,17 +47,17 @@ try:
     print('1. landing page')
     size(1366, 900)
     go(BASE + '/', "!!document.querySelector('.hero')")
-    ok('home: logo, ₱499 offer, buy button, nav links to separate pages', js("!!document.querySelector('#logoMark svg') && document.querySelector('.offer-r .price').textContent==='₱499' && [...document.querySelectorAll('#navLinks a')].map(a=>a.getAttribute('href')).join()==='features.html,pricing.html,how-it-works.html,download.html,faq.html'"))
+    ok('home: logo, ₱499 offer, buy button, nav links to separate pages', js("!!document.querySelector('#logoMark svg') && document.querySelector('.offer-r .price').textContent==='₱499' && [...document.querySelectorAll('#navLinks a')].map(a=>a.getAttribute('href')).join()==='/,/features,/pricing,/how-it-works,/download,/faq' && document.querySelector('#navLinks a.on').textContent==='Home'"))
     shot('20_landing.png', full=True)
-    PAGES = [('features.html', 'Features', "document.querySelectorAll('.all-list li').length===14 && document.querySelectorAll('.frow img').length===4"),
-             ('pricing.html', 'Pricing', "!!document.querySelector('.price-card [data-buy]')"),
-             ('how-it-works.html', 'How it works', "document.querySelectorAll('.steps li').length===3"),
-             ('download.html', 'Download', "document.getElementById('dlZip').getAttribute('href').endsWith('/downloads/MIRAI.zip')"),
-             ('faq.html', 'FAQ', "document.querySelectorAll('.faq details').length>=7")]
+    PAGES = [('features', 'Features', "document.querySelectorAll('.all-list li').length===14 && document.querySelectorAll('.frow img').length===4"),
+             ('pricing', 'Pricing', "!!document.querySelector('.price-card [data-buy]')"),
+             ('how-it-works', 'How it works', "document.querySelectorAll('.steps li').length===3"),
+             ('download', 'Download', "document.getElementById('dlZip').getAttribute('href').endsWith('/downloads/MIRAI.zip')"),
+             ('faq', 'FAQ', "document.querySelectorAll('.faq details').length>=7")]
     for url, label, cond in PAGES:
         go(BASE + '/' + url, "!!document.querySelector('.page-hero')")
         ok('%s: own page, its nav item marked, content present, no errors' % label, js("(document.querySelector('#navLinks a.on')||{}).textContent===%s && (%s) && !window.__errs.length" % (json.dumps(label), cond)), js("[(document.querySelector('#navLinks a.on')||{}).textContent, window.__errs]"))
-        shot('20_%s.png' % url.replace('.html', ''), full=True)
+        shot('20_%s.png' % url, full=True)
     go(BASE + '/', "!!document.querySelector('.hero')")
     zipb = urllib.request.urlopen(BASE + '/downloads/MIRAI.zip').read()
     ok('ZIP downloads and contains the app', zipb[:2] == b'PK' and len(zipb) > 50000, len(zipb))
@@ -152,7 +152,7 @@ try:
 
     print('9. phone layout')
     size(390, 844, True)
-    for url in ['', 'features.html', 'pricing.html', 'how-it-works.html', 'download.html', 'faq.html']:
+    for url in ['', 'features', 'pricing', 'how-it-works', 'download', 'faq']:
         go(BASE + '/' + url + '#nobuy', "!!document.querySelector('.nav')")
         ok('phone, no horizontal scroll: /' + url, js("document.documentElement.scrollWidth <= innerWidth + 1"))
     go(BASE + '/#nobuy', "!!document.querySelector('.hero')")
