@@ -38,7 +38,7 @@ if ($npId) { $secretArgs += "NEXTPAY_CLIENT_ID=$npId", "NEXTPAY_CLIENT_SECRET=$n
 if ($resend) { $secretArgs += "RESEND_API_KEY=$resend", 'MIRAI_EMAIL_FROM=MIRAI <license@miraipos.net>' }
 
 Write-Host "`n[1/2] Saving settings to Supabase..." -ForegroundColor Yellow
-npx supabase secrets set --project-ref $ref --yes @args
+npx supabase secrets set --project-ref $ref --yes @secretArgs
 if ($LASTEXITCODE -ne 0) { throw 'Saving the settings failed (see above).' }
 
 Write-Host "`n[2/2] Deploying the license service..." -ForegroundColor Yellow
