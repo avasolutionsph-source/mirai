@@ -1,0 +1,264 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>MIRAI story</title>
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{width:540px;height:960px;overflow:hidden;background:#000;font-family:"Segoe UI Black","Segoe UI",Arial,sans-serif}
+#stage{position:absolute;inset:0;overflow:hidden;background:#9fd3f5}
+#cam{position:absolute;inset:0;transform-origin:50% 60%;transition:transform 1400ms cubic-bezier(.45,.05,.25,1)}
+.scene{position:absolute;inset:0;opacity:0;z-index:0;transition:opacity 0ms 450ms}
+.scene.on{opacity:1;z-index:1;transition:opacity 450ms}
+/* ---------- street ---------- */
+.sky{position:absolute;inset:0 0 40% 0;background:linear-gradient(#7cc4f0,#bfe5fb)}
+.cloud{position:absolute;background:#fff;border-radius:40px;height:26px;opacity:.95;animation:drift 60s linear infinite}
+.cloud:before,.cloud:after{content:"";position:absolute;background:#fff;border-radius:50%}
+.cloud:before{width:40px;height:40px;left:14px;top:-18px}.cloud:after{width:30px;height:30px;left:44px;top:-12px}
+@keyframes drift{from{transform:translateX(0)}to{transform:translateX(-120px)}}
+.bldg{position:absolute;bottom:40%;border:3px solid #3b3127;border-bottom:0}
+.bldg .w{position:absolute;width:22px;height:26px;background:#cfe9f7;border:3px solid #3b3127}
+.ground{position:absolute;left:-10%;right:-10%;bottom:0;height:40%;background:
+ repeating-linear-gradient(90deg,rgba(0,0,0,.07) 0 2px,transparent 2px 60px),repeating-linear-gradient(0deg,rgba(0,0,0,.07) 0 2px,transparent 2px 40px),linear-gradient(#cfc8bd,#b8b0a3);
+ transform:perspective(400px) rotateX(38deg);transform-origin:50% 0}
+.grass{position:absolute;bottom:37%;height:5%;background:#7cc35a;border-top:3px solid #4f8f35}
+.cafe{position:absolute;left:95px;width:350px;bottom:40%;height:300px;background:#f1b98a;border:4px solid #3b3127;border-bottom:0}
+.cafe .roof{position:absolute;left:-16px;right:-16px;top:-22px;height:30px;background:#c9453a;border:4px solid #3b3127}
+.cafe .sign{position:absolute;left:50%;top:22px;transform:translateX(-50%);background:#2b2118;color:#ffd98a;font-size:20px;letter-spacing:1px;padding:6px 14px;border:3px solid #3b3127;white-space:nowrap}
+.cafe .awning{position:absolute;left:30px;right:30px;top:78px;height:34px;background:repeating-linear-gradient(90deg,#e64a3c 0 28px,#fff 28px 56px);border:3px solid #3b3127}
+.cafe .door{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:78px;height:132px;background:#7a4b2a;border:4px solid #3b3127}
+.cafe .door:after{content:"";position:absolute;right:10px;top:62px;width:8px;height:8px;border-radius:50%;background:#ffd45a}
+.cafe .win{position:absolute;bottom:40px;width:90px;height:84px;background:#d8f0ff;border:4px solid #3b3127}
+.cafe .win:before{content:"";position:absolute;left:50%;top:0;bottom:0;width:4px;background:#3b3127}
+.pot{position:absolute;width:44px;height:36px;background:#b85d33;border:3px solid #3b3127;border-radius:0 0 10px 10px}
+.pot:before{content:"";position:absolute;left:-6px;top:-40px;width:50px;height:46px;background:#5aa845;border:3px solid #3b3127;border-radius:50%}
+#night{position:absolute;inset:0;background:radial-gradient(circle at 80% 12%,rgba(255,250,200,.9) 0 22px,rgba(20,30,70,0) 24px),rgba(14,22,60,.62);opacity:0;transition:opacity 1200ms;pointer-events:none;z-index:5}
+#night.on{opacity:1}
+/* ---------- counter (inside) ---------- */
+.wall{position:absolute;inset:0 0 34% 0;background:linear-gradient(#f3e3cf,#e8d3b8)}
+.shelf{position:absolute;left:40px;right:40px;height:12px;background:#8a5a33;border:3px solid #3b3127}
+.jar{position:absolute;width:30px;height:40px;border:3px solid #3b3127;border-radius:6px 6px 4px 4px;background:#c48a5a}
+.menu{position:absolute;right:40px;top:60px;width:150px;height:120px;background:#2b2b2b;border:5px solid #8a5a33;color:#fff;font:700 13px "Segoe UI";padding:10px;line-height:1.6}
+.floor2{position:absolute;left:0;right:0;bottom:0;height:34%;background:repeating-linear-gradient(90deg,#d9c2a0 0 60px,#cfb592 60px 120px)}
+.counter{position:absolute;left:30px;right:30px;bottom:22%;height:150px;background:#9a6a3f;border:4px solid #3b3127;z-index:3}
+.counter:before{content:"";position:absolute;left:-10px;right:-10px;top:-16px;height:16px;background:#c79b6c;border:4px solid #3b3127}
+.till{position:absolute;bottom:calc(22% + 150px);left:330px;width:110px;height:78px;background:#555;border:4px solid #3b3127;border-radius:6px;z-index:3}
+.till:after{content:"";position:absolute;left:12px;right:12px;top:10px;height:26px;background:#9be29b;border:3px solid #222}
+.tab{position:absolute;bottom:calc(22% + 150px);left:315px;width:150px;height:100px;background:#111;border:5px solid #333;border-radius:10px;z-index:3;opacity:0;transform:scale(.6);transition:all 500ms cubic-bezier(.2,1.5,.3,1);overflow:hidden}
+.tab.on{opacity:1;transform:none}
+.tab .scr{position:absolute;inset:6px;background:#fff;border-radius:4px;display:flex;flex-direction:column}
+.tab .scr i{display:block;height:12px;background:#111}.tab .scr b{flex:1;display:flex;align-items:center;justify-content:center;color:#e11d2a;font:900 18px "Segoe UI Black"}
+.cash{position:absolute;z-index:4;width:56px;height:28px;background:#7cc576;border:3px solid #2f6b2b;border-radius:4px;opacity:0;transition:all 600ms}
+.cash.on{opacity:1}
+/* ---------- home ---------- */
+.house{position:absolute;left:60px;right:60px;bottom:40%;height:250px;background:#f6d58e;border:4px solid #3b3127;border-bottom:0}
+.house .roof{position:absolute;left:-30px;right:-30px;top:-80px;height:0;border-left:240px solid transparent;border-right:240px solid transparent;border-bottom:80px solid #b5452f}
+.table{position:absolute;left:110px;right:110px;bottom:21%;height:24px;background:#9a6a3f;border:4px solid #3b3127;z-index:3}
+.table:before,.table:after{content:"";position:absolute;bottom:-70px;width:12px;height:70px;background:#7a4f2c;border:3px solid #3b3127}
+.table:before{left:20px}.table:after{right:20px}
+.dish{position:absolute;bottom:calc(21% + 24px);width:58px;height:16px;background:#fff;border:3px solid #3b3127;border-radius:0 0 30px 30px;z-index:3}
+/* ---------- characters ---------- */
+.ch{position:absolute;width:110px;height:220px;transform-origin:50% 100%;transition:left 1800ms linear,bottom 600ms,transform 600ms;z-index:2;margin-left:-55px}
+.ch svg{width:100%;height:100%;overflow:visible;animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{50%{translate:0 -3px}}
+.ch .eye{animation:blink 4s infinite;transform-origin:center;transform-box:fill-box}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+.ch.walk .lg1{animation:legA .5s ease-in-out infinite;transform-origin:50% 0;transform-box:fill-box}
+.ch.walk .lg2{animation:legA .5s ease-in-out infinite reverse;transform-origin:50% 0;transform-box:fill-box}
+@keyframes legA{0%,100%{transform:rotate(14deg)}50%{transform:rotate(-14deg)}}
+.ch.flip svg{transform:scaleX(-1)}
+.ch.hop svg{animation:hop .5s ease-out 2}
+@keyframes hop{50%{translate:0 -22px}}
+.ch .crown{opacity:0;transform:translateY(-30px);transition:all 600ms cubic-bezier(.2,1.6,.3,1)}
+.ch.king .crown{opacity:1;transform:none}
+.name{position:absolute;left:50%;top:-34px;transform:translateX(-50%) scale(0);background:#1d5f8c;color:#fff;font:900 13px "Segoe UI Black";padding:4px 10px;border:3px solid #0b2d44;white-space:nowrap;transition:transform 400ms cubic-bezier(.2,1.6,.3,1)}
+.name.on{transform:translateX(-50%) scale(1)}
+/* ---------- signs, captions ---------- */
+.sg{position:absolute;z-index:20;transform:translate(-50%,-50%) scale(0);font:900 26px/1 "Segoe UI Black","Segoe UI";padding:10px 18px;border:4px solid #111;white-space:nowrap;text-align:center;box-shadow:0 5px 0 rgba(0,0,0,.35);transition:transform 420ms cubic-bezier(.2,1.6,.3,1),opacity 300ms}
+.sg.on{transform:translate(-50%,-50%) scale(1)}.sg.out{opacity:0}
+.sg.y{background:#ffd93b;color:#111}.sg.r{background:#d92424;color:#fff}.sg.g{background:#2fae4e;color:#fff}.sg.b{background:#1d5f8c;color:#fff}.sg.w{background:#fff;color:#111}.sg.k{background:#111;color:#ffd93b}
+.sg.big{font-size:40px;padding:14px 26px}.sg.sm{font-size:18px;padding:7px 12px}
+.sg.shake.on{animation:shk .5s 1}
+@keyframes shk{0%,100%{transform:translate(-50%,-50%)}25%{transform:translate(-56%,-50%) rotate(-4deg)}75%{transform:translate(-44%,-50%) rotate(4deg)}}
+.spark{position:absolute;z-index:21;color:#fff6a8;font-size:22px;animation:sp 900ms ease-out forwards;pointer-events:none}
+@keyframes sp{0%{transform:scale(0) rotate(0);opacity:1}100%{transform:scale(1.4) rotate(90deg);opacity:0}}
+.q{position:absolute;z-index:19;font:900 44px "Segoe UI Black";color:#ffd93b;-webkit-text-stroke:2px #111;animation:qf 2.4s ease-out forwards}
+@keyframes qf{0%{transform:translateY(20px) scale(.3);opacity:0}30%{opacity:1;transform:translateY(0) scale(1)}100%{transform:translateY(-60px);opacity:0}}
+#cap{position:absolute;left:0;right:0;top:640px;text-align:center;z-index:30;font:900 38px "Segoe UI Black";color:#fff;-webkit-text-stroke:7px #000;paint-order:stroke fill;letter-spacing:.5px;text-transform:uppercase}
+#cap.y{color:#ffe14a}
+#wm{position:absolute;left:0;right:0;top:690px;text-align:center;z-index:29;font:800 14px "Segoe UI";color:rgba(255,255,255,.55);letter-spacing:1px}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;z-index:40;pointer-events:none}
+#flash.go{animation:fl 700ms ease-out}@keyframes fl{0%{opacity:.9}100%{opacity:0}}
+#end{position:absolute;inset:0;z-index:35;background:radial-gradient(circle at 50% 40%,#25252b,#0b0b0d 70%);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;opacity:0;transition:opacity 600ms;text-align:center}
+#end.on{opacity:1}#end img{width:260px}#end b{font-size:90px;color:#ff2a3a;line-height:1}#end span{font:700 22px "Segoe UI";color:#ccc}
+#end i{font-style:normal;background:#e11d2a;font-size:36px;padding:10px 26px;border-radius:14px}
+</style></head>
+<body>
+<div id="stage"><div id="cam">
+  <!-- street -->
+  <div class="scene" id="street">
+    <div class="sky"></div>
+    <div class="cloud" style="left:60px;top:70px;width:90px"></div><div class="cloud" style="left:330px;top:120px;width:70px"></div><div class="cloud" style="left:560px;top:60px;width:80px"></div>
+    <div class="bldg" style="left:-30px;width:150px;height:420px;background:#e9d27c"><div class="w" style="left:20px;top:30px"></div><div class="w" style="left:70px;top:30px"></div><div class="w" style="left:20px;top:100px"></div><div class="w" style="left:70px;top:100px"></div><div class="w" style="left:20px;top:170px"></div><div class="w" style="left:70px;top:170px"></div></div>
+    <div class="bldg" style="left:420px;width:160px;height:380px;background:#9cc6e0"><div class="w" style="left:24px;top:30px"></div><div class="w" style="left:74px;top:30px"></div><div class="w" style="left:24px;top:100px"></div><div class="w" style="left:74px;top:100px"></div><div class="w" style="left:24px;top:170px"></div></div>
+    <div class="grass" style="left:-20px;width:120px"></div><div class="grass" style="left:440px;width:120px"></div>
+    <div class="ground"></div>
+    <div class="cafe"><div class="roof"></div><div class="sign">KAPE NI LIZA</div><div class="awning"></div><div class="win" style="left:18px"></div><div class="win" style="right:18px"></div><div class="door"></div></div>
+    <div class="pot" style="left:70px;bottom:37%"></div><div class="pot" style="left:430px;bottom:37%"></div>
+  </div>
+  <!-- counter -->
+  <div class="scene" id="counter">
+    <div class="wall"></div>
+    <div class="shelf" style="top:110px"></div><div class="shelf" style="top:200px;right:230px"></div>
+    <div class="jar" style="left:60px;top:68px"></div><div class="jar" style="left:100px;top:68px;background:#e8c27a"></div><div class="jar" style="left:140px;top:68px;background:#8b5a3c"></div>
+    <div class="jar" style="left:60px;top:158px;background:#e8c27a"></div><div class="jar" style="left:100px;top:158px"></div>
+    <div class="menu">MENU<br>Spanish Latte ......140<br>Americano ...........110<br>Iced Matcha .........150<br>Rice Meal ............189</div>
+    <div class="floor2"></div>
+    <div class="counter"></div><div class="till" id="till"></div>
+    <div class="tab" id="tab"><div class="scr"><i></i><b>MIRAI</b></div></div>
+  </div>
+  <!-- home -->
+  <div class="scene" id="home">
+    <div class="sky" style="background:linear-gradient(#f2a65a,#ffd7a0)"></div>
+    <div class="ground" style="background:linear-gradient(#cfa97a,#b48d60)"></div>
+    <div class="house"><div class="roof"></div><div class="win" style="left:40px;bottom:60px;position:absolute;width:90px;height:80px;background:#ffe9a8;border:4px solid #3b3127"></div><div class="win" style="right:40px;bottom:60px;position:absolute;width:90px;height:80px;background:#ffe9a8;border:4px solid #3b3127"></div></div>
+    <div class="table"></div><div class="dish" style="left:160px"></div><div class="dish" style="left:240px"></div><div class="dish" style="left:320px"></div>
+  </div>
+  <div id="night"></div>
+</div>
+<div id="cap"></div><div id="wm">MIRAI POS</div>
+<div id="end"><img id="endlogo"><b>₱499</b><span>One time · No monthly fees</span><i>miraipos.net</i><span>Try the FREE demo</span></div>
+<div id="flash"></div>
+</div>
+
+<script>
+var SLOW = window.__SLOW || 1, TL = window.__TL, T0 = 0;
+function now() { return (performance.now() - T0) / SLOW / 1000; }
+// ms until the first word of line i matching re (signs land on the spoken word)
+function W(i, re) { var L = TL.lines[i]; for (var j = 0; j < L.words.length; j++) if (re.test(L.words[j].w)) return Math.max(0, (L.words[j].t - now()) * 1000); return 0; }
+function atW(i, re, f) { setTimeout(f, W(i, re)); }
+function lineEnd(i) { var L = TL.lines[i]; return Math.max(0, (L.start + L.dur - now()) * 1000); }
+var $ = function (s) { return document.querySelector(s); };
+document.getElementById('endlogo').src = window.__LOGO || '';
+
+// ---------------- characters ----------------
+var FACES = {
+  happy: 'M40,49 Q50,60 60,49', smile: 'M42,50 Q50,56 58,50', sad: 'M41,56 Q50,48 59,56', shock: 'M46,52 a4,5 0 1,0 8,0 a4,5 0 1,0 -8,0', worried: 'M41,54 Q46,50 50,54 Q54,58 59,53', flat: 'M43,53 L57,53'
+};
+function char(o) {
+  var hair = {
+    bun: '<circle cx="50" cy="8" r="11" fill="' + o.hairc + '" stroke="#222" stroke-width="2.5"/><path d="M22,40 Q20,10 50,10 Q80,10 78,40 Q72,22 50,22 Q28,22 22,40Z" fill="' + o.hairc + '" stroke="#222" stroke-width="2.5"/>',
+    short: '<path d="M22,38 Q22,8 50,9 Q78,8 78,38 Q74,20 60,20 Q52,26 40,20 Q28,22 22,38Z" fill="' + o.hairc + '" stroke="#222" stroke-width="2.5"/>',
+    spiky: '<path d="M22,38 L24,16 L32,22 L36,8 L44,18 L50,4 L56,18 L64,8 L68,22 L76,16 L78,38 Q70,22 50,22 Q30,22 22,38Z" fill="' + o.hairc + '" stroke="#222" stroke-width="2.5"/>',
+    cap: '<path d="M22,30 Q24,8 50,8 Q76,8 78,30Z" fill="' + o.capc + '" stroke="#222" stroke-width="2.5"/><path d="M60,28 L94,30 L92,36 L60,34Z" fill="' + o.capc + '" stroke="#222" stroke-width="2.5"/>',
+    long: '<path d="M20,70 Q14,10 50,9 Q86,10 80,70 L72,70 Q76,26 50,22 Q24,26 28,70Z" fill="' + o.hairc + '" stroke="#222" stroke-width="2.5"/>'
+  }[o.hair];
+  var el = document.createElement('div'); el.className = 'ch';
+  el.innerHTML = '<div class="name">' + (o.name || '') + '</div><svg viewBox="0 0 100 200">' +
+    '<g class="lg1"><line x1="42" y1="122" x2="42" y2="190" stroke="#222" stroke-width="5" stroke-linecap="round"/><ellipse cx="38" cy="192" rx="9" ry="5" fill="#222"/></g>' +
+    '<g class="lg2"><line x1="58" y1="122" x2="58" y2="190" stroke="#222" stroke-width="5" stroke-linecap="round"/><ellipse cx="62" cy="192" rx="9" ry="5" fill="#222"/></g>' +
+    '<line x1="30" y1="78" x2="16" y2="118" stroke="#222" stroke-width="5" stroke-linecap="round"/><line x1="70" y1="78" x2="84" y2="118" stroke="#222" stroke-width="5" stroke-linecap="round"/>' +
+    '<rect x="27" y="66" width="46" height="62" rx="20" fill="' + o.shirt + '" stroke="#222" stroke-width="3"/>' +
+    (o.apron ? '<path d="M36,82 L64,82 L66,126 L34,126Z" fill="' + o.apron + '" stroke="#222" stroke-width="2.5"/>' : '') +
+    '<circle cx="50" cy="38" r="28" fill="' + o.skin + '" stroke="#222" stroke-width="3"/>' + hair +
+    '<ellipse class="eye" cx="40" cy="38" rx="3.6" ry="5" fill="#222"/><ellipse class="eye" cx="60" cy="38" rx="3.6" ry="5" fill="#222"/>' +
+    '<path class="brow" d="M34,28 L44,31 M66,28 L56,31" stroke="#222" stroke-width="2.5" stroke-linecap="round" opacity="0"/>' +
+    '<path class="mouth" d="' + FACES.smile + '" fill="none" stroke="#222" stroke-width="3" stroke-linecap="round"/>' +
+    '<g class="crown"><path d="M30,8 L36,-12 L44,2 L50,-16 L56,2 L64,-12 L70,8Z" fill="#ffd23b" stroke="#222" stroke-width="2.5"/></g>' +
+    '</svg>';
+  return el;
+}
+function face(el, f) {
+  var m = el.querySelector('.mouth'), b = el.querySelector('.brow');
+  m.setAttribute('d', FACES[f]); m.setAttribute('fill', f === 'shock' ? '#222' : (f === 'happy' ? '#fff' : 'none'));
+  b.setAttribute('opacity', (f === 'sad' || f === 'worried' || f === 'shock') ? 1 : 0);
+  b.setAttribute('d', f === 'shock' ? 'M34,24 L44,26 M66,24 L56,26' : 'M34,31 L44,27 M66,31 L56,27');
+}
+function place(el, scene, x, bottom, scale, z) {
+  el.style.left = x + 'px'; el.style.bottom = bottom + 'px'; el.style.transform = 'scale(' + (scale || 1) * 1.55 + ')'; if (z) el.style.zIndex = z;
+  $('#' + scene).appendChild(el); return el;
+}
+function walk(el, x, ms) {
+  el.classList.add('walk'); el.style.transitionDuration = (ms || 1800) + 'ms, 600ms, 600ms';
+  el.classList.toggle('flip', x < parseFloat(el.style.left));
+  el.style.left = x + 'px';
+  setTimeout(function () { el.classList.remove('walk'); }, ms || 1800);
+}
+var LIZA = { shirt: '#f06ba8', skin: '#f2c193', hair: 'bun', hairc: '#3a2414', apron: '#6b4a32' };
+var liza = char(LIZA), liza2 = char(LIZA), liza3 = char(LIZA);
+var cashier = char({ shirt: '#3fae64', skin: '#e3b07d', hair: 'spiky', hairc: '#222', name: 'JOEL • CASHIER' });
+var nephew = char({ shirt: '#f4c430', skin: '#eab88a', hair: 'cap', capc: '#2c6fb5', name: 'MIGS • NEPHEW' });
+var custs = [{ shirt: '#4a90d9', skin: '#d9a273', hair: 'short', hairc: '#222' }, { shirt: '#9b59b6', skin: '#f0c49a', hair: 'long', hairc: '#4a2c17' }, { shirt: '#e67e22', skin: '#c98d5e', hair: 'short', hairc: '#333' }].map(char);
+var fam = [char({ shirt: '#4a90d9', skin: '#d9a273', hair: 'short', hairc: '#222' }), char({ shirt: '#f4c430', skin: '#f0c49a', hair: 'long', hairc: '#2a1a10' })];
+
+// ---------------- signs, fx ----------------
+var signs = [];
+function sign(txt, cls, x, y) {
+  var s = document.createElement('div'); s.className = 'sg ' + cls; s.innerHTML = txt; s.style.left = x + 'px'; s.style.top = y + 'px';
+  $('#stage').appendChild(s); void s.offsetWidth; s.classList.add('on'); signs.push(s);
+  for (var i = 0; i < 3; i++) spark(x + (Math.random() - .5) * 160, y + (Math.random() - .5) * 50);
+  return s;
+}
+function clearSigns() { signs.forEach(function (s) { s.classList.add('out'); setTimeout(function () { s.remove(); }, 400); }); signs = []; }
+function spark(x, y) { var e = document.createElement('div'); e.className = 'spark'; e.textContent = '✦'; e.style.left = x + 'px'; e.style.top = y + 'px'; $('#stage').appendChild(e); setTimeout(function () { e.remove(); }, 1000); }
+function qmarks() { [[150, 300], [270, 250], [390, 300]].forEach(function (p, i) { setTimeout(function () { var q = document.createElement('div'); q.className = 'q'; q.textContent = '?'; q.style.left = p[0] + 'px'; q.style.top = p[1] + 'px'; $('#stage').appendChild(q); setTimeout(function () { q.remove(); }, 2500); }, i * 250); }); }
+function scene(id) { document.querySelectorAll('.scene').forEach(function (s) { s.classList.toggle('on', s.id === id); }); }
+function cam(s, x, y) { $('#cam').style.transform = 'scale(' + s + ') translate(' + (x || 0) + 'px,' + (y || 0) + 'px)'; }
+function night(on) { $('#night').classList.toggle('on', on); }
+function flash() { var f = $('#flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
+function cashOn(on) { document.querySelectorAll('.cash').forEach(function (c) { c.classList.toggle('on', on); }); }
+
+// ---------------- the story, one handler per narration line ----------------
+var H = [
+  function () { scene('street'); cam(1); place(liza, 'street', 600, 230, 1.05); walk(liza, 270, 2000); sign('3 YEARS AGO', 'y', 270, 90); setTimeout(function () { face(liza, 'happy'); }, 1500); },
+  function () { clearSigns(); cam(1.35, 0, -40); sign('OWN BOSS ✓', 'g', 270, 150); liza.classList.add('hop'); },
+  function () { clearSigns(); cam(1); liza.classList.remove('hop'); face(liza, 'smile'); atW(2, /^six/i, function () { sign('6:00 AM', 'y big', 270, 110); sign('OPEN', 'g sm', 270, 175); }); },
+  function () { clearSigns(); night(true); face(liza, 'sad'); atW(3, /^eleven/i, function () { sign('11:00 PM', 'b big', 270, 110); sign('CLOSED', 'r sm', 270, 175); }); },
+  function () { clearSigns(); scene('counter'); night(true); place(liza2, 'counter', 200, 300, 1.05, 2); face(liza2, 'flat'); cam(1.15, 0, -20);
+    for (var i = 0; i < 4; i++) { var c = document.createElement('div'); c.className = 'cash'; c.style.left = (110 + i * 18) + 'px'; c.style.bottom = (330 + i * 6) + 'px'; $('#counter').appendChild(c); }
+    setTimeout(function () { cashOn(true); }, 300); sign('12:00 MIDNIGHT', 'k', 270, 100); },
+  function () { clearSigns(); sign('SALES ₱8,450', 'g', 270, 90); atW(5, /^drawer/i, function () { sign('DRAWER ₱7,200', 'w', 270, 155); }); setTimeout(function () { face(liza2, 'shock'); sign('₱1,250 ?', 'r big shake', 270, 235); }, lineEnd(5)); },
+  function () { qmarks(); face(liza2, 'worried'); },
+  function () { clearSigns(); cashOn(false); night(false); cam(1); place(liza2, 'counter', 150, 300, 1.05, 2); face(liza2, 'flat'); place(cashier, 'counter', 600, 300, 1.05, 2); atW(7, /^late/i, function () { sign('JOEL: LATE ⏰', 'r', 270, 110); }); },
+  function () { clearSigns(); atW(8, /^absent/i, function () { sign('ABSENT', 'r big shake', 270, 130); face(liza2, 'sad'); }); },
+  function () { clearSigns(); walk(liza2, 270, 900); custs.forEach(function (c, i) { place(c, 'counter', 620 + i * 70, 130, .95, 5); walk(c, 120 + i * 120, 1600 + i * 200); });
+    atW(9, /^again/i, function () { sign('AGAIN…', 'w', 270, 120); }); },
+  function () { clearSigns(); custs.forEach(function (c) { face(c, 'flat'); }); atW(10, /^milk/i, function () { sign('🥛 OUT OF MILK', 'r big shake', 270, 120); face(liza2, 'shock'); }); },
+  function () { clearSigns(); custs.forEach(function (c, i) { face(c, 'sad'); setTimeout(function () { walk(c, 720 + i * 60, 1600); }, i * 250); }); face(liza2, 'sad');
+    atW(11, /^end/i, function () { sign('END OF THE MONTH', 'k', 270, 110); }); },
+  function () { clearSigns(); cam(1.4, 0, -40); face(liza2, 'worried'); sign('PROFIT ?', 'r big shake', 270, 150); qmarks(); },
+  function () { clearSigns(); cam(1); place(nephew, 'counter', 640, 300, 1.0, 2); walk(nephew, 400, 1600); setTimeout(function () { nephew.querySelector('.name').classList.add('on'); face(nephew, 'happy'); }, 1500); },
+  function () { flash(); $('#till').style.opacity = 0; $('#tab').classList.add('on'); face(liza2, 'shock'); nephew.querySelector('.name').classList.remove('on');
+    sign('MIRAI POS', 'k big', 270, 100); atW(14, /^four/i, function () { sign('₱499 • ONE TIME', 'g', 270, 170); face(liza2, 'happy'); }); },
+  function () { clearSigns(); walk(nephew, 700, 1400); custs.forEach(function (c, i) { face(c, 'happy'); place(c, 'counter', 640 + i * 60, 130, .95, 5); walk(c, 150 + i * 120, 1500 + i * 200); });
+    sign('FAST ORDERS ✓', 'g', 270, 100); atW(15, /^change/i, function () { sign('RIGHT CHANGE ✓', 'g', 270, 160); }); },
+  function () { clearSigns(); place(cashier, 'counter', 640, 300, 1.05, 2); walk(cashier, 420, 1400); face(cashier, 'happy');
+    atW(16, /^PIN/i, function () { sign('PIN: • • • •', 'b big', 270, 120); }); },
+  function () { clearSigns(); sign('DRAWER SHOULD HAVE', 'w sm', 270, 95); sign('₱8,450 ✓', 'g big', 270, 150); face(liza2, 'happy'); },
+  function () { clearSigns(); atW(18, /^warns/i, function () { sign('⚠ LOW STOCK: MILK', 'y', 270, 120); }); },
+  function () { clearSigns(); cam(1.3, 0, -30); atW(19, /^profit/i, function () { sign('PROFIT ₱29,124 ✓', 'g big', 270, 140); liza2.classList.add('hop'); }); },
+  function () { clearSigns(); cam(1); scene('home'); place(liza3, 'home', 270, 250, 1.0, 2); place(fam[0], 'home', 150, 250, 1.0, 2); place(fam[1], 'home', 390, 250, .9, 2);
+    face(liza3, 'happy'); face(fam[0], 'happy'); face(fam[1], 'happy'); atW(20, /^eight/i, function () { sign('8:00 PM', 'y big', 270, 110); sign('HOME ♥', 'r sm', 270, 175); }); },
+  function () { clearSigns(); cam(1.35, 0, -40); liza3.classList.add('king'); liza3.classList.add('hop'); sign('BOSS AGAIN 👑', 'y big', 270, 130); },
+  function () { clearSigns(); $('#end').classList.add('on'); $('#cap').style.top = '780px'; $('#wm').style.opacity = 0; }
+];
+
+// ---------------- engine ----------------
+var KEY = /^(midnight|₱|absent|late|profit|mirai|pin|again|boss|milk|eight|seven|four|1,250|right|real|free|demo|miraipos|one|money)/i;
+window.__play = function () {
+  return new Promise(function (done) {
+    T0 = performance.now(); var fired = -1, cap = $('#cap');
+    (function tick() {
+      var t = now();
+      while (fired + 1 < TL.lines.length && t >= TL.lines[fired + 1].start - 0.15) { fired++; try { H[fired] && H[fired](); } catch (e) { console.log('handler ' + fired + ': ' + e); } }
+      var w = '';
+      for (var i = 0; i < TL.lines.length; i++) {
+        var L = TL.lines[i];
+        if (t >= L.start && t <= L.start + L.dur + 0.25) for (var j = 0; j < L.words.length; j++) if (L.words[j].t <= t) w = L.words[j].w;
+      }
+      w = w.replace(/[.,!?]+$/, '');
+      if (cap.textContent !== w) { cap.textContent = w; cap.classList.toggle('y', KEY.test(w)); }
+      if (t >= TL.total) return done('story ok');
+      requestAnimationFrame(tick);
+    })();
+  });
+};
+</script>
+</body></html>

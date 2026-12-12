@@ -1,0 +1,115 @@
+// Records the MIRAI demo video: headless Chrome + CDP screencast, time-stretched by SLOW and sped back up,
+// so the output is smooth 30 fps even when capture can't keep up in real time.
+//   node scripts/demo_video/record.mjs [SLOW=3] [out.mp4]
+import http from 'node:http';
+import { spawn, spawnSync } from 'node:child_process';
+import { readFile, writeFile, mkdir, rm } from 'node:fs/promises';
+import { existsSync, mkdtempSync } from 'node:fs';
+import { join, extname, normalize } from 'node:path';
+import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
+
+const HERE = fileURLToPath(new URL('.', import.meta.url));
+const APP = HERE;
+const SLOW = Number(process.argv[2] || 3);
+const OUT = process.argv[3] || join(HERE, 'MIRAI-story.mp4');
+const W = 540, H = 960, DPR = 2;               // 1080×1920 pixels
+const PORT = 8166, CDP_PORT = 9366;
+const PY = process.env.PY || 'C:/Users/opet_/AppData/Local/Temp/claude/s/495288609693/scratchpad/ttsenv/Scripts/python.exe';
+const TL = JSON.parse(await readFile(join(HERE, 'timeline.json'), 'utf8'));
+const FRAMES = join(HERE, 'frames');
+const CHROME = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe'].find(existsSync);
+const FFMPEG = process.env.FFMPEG || 'ffmpeg';
+
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg' };
+const server = http.createServer(async (req, res) => {
+    let p = decodeURIComponent(req.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html';
+    const f = normalize(join(APP, p));
+    if (!f.startsWith(normalize(APP))) { res.writeHead(403); return res.end(); }
+    try { const b = await readFile(f); res.writeHead(200, { 'Content-Type': TYPES[extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' }); res.end(b); }
+    catch { res.writeHead(404); res.end(); }
+}).listen(PORT, '127.0.0.1');
+
+const profile = mkdtempSync(join(tmpdir(), 'mirai-vid-'));
+const chrome = spawn(CHROME, ['--headless=new', '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--force-color-profile=srgb',
+    '--user-data-dir=' + profile, '--remote-debugging-port=' + CDP_PORT, `--window-size=${W},${H}`, 'about:blank'], { stdio: 'ignore' });
+const T0 = Date.now();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+async function json(path, method = 'GET') {
+    for (let i = 0; i < 80; i++) { try { const r = await fetch(`http://127.0.0.1:${CDP_PORT}${path}`, { method }); return await r.json(); } catch { await sleep(250); } }
+    throw new Error('chrome did not start');
+}
+try {
+    await json('/json/version');
+    const target = await json('/json/new?about:blank', 'PUT');
+    const ws = new WebSocket(target.webSocketDebuggerUrl);
+    await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
+    let id = 0; const pending = new Map(), handlers = {};
+    ws.onmessage = ev => {
+        const m = JSON.parse(ev.data);
+        if (m.id && pending.has(m.id)) { const p = pending.get(m.id); pending.delete(m.id); m.error ? p.j(new Error(JSON.stringify(m.error))) : p.r(m.result); }
+        else if (m.method && handlers[m.method]) handlers[m.method](m.params);
+    };
+    const send = (method, params = {}) => new Promise((r, j) => { const i = ++id; pending.set(i, { r, j }); ws.send(JSON.stringify({ id: i, method, params })); });
+    const evaluate = async (expression) => {
+        const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+        if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
+        return r.result.value;
+    };
+
+    await send('Page.enable'); await send('Runtime.enable');
+    await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: DPR, mobile: false });
+    await send('Page.addScriptToEvaluateOnNewDocument', { source: `window.print=function(){};window.__SLOW=${SLOW};window.__TL=${JSON.stringify(TL)};window.__LOGO='data:image/png;base64,${(await readFile(join(HERE, '..', '..', 'brand', 'mirai-logo-white.png'))).toString('base64')}';(function(S){if(S===1)return;var st=setTimeout,si=setInterval;window.setTimeout=function(f,ms){var a=[].slice.call(arguments,2);return st.apply(window,[f,(+ms||0)*S].concat(a))};window.setInterval=function(f,ms){var a=[].slice.call(arguments,2);return si.apply(window,[f,(+ms||0)*S].concat(a))};function adj(){if(document.getAnimations)document.getAnimations().forEach(function(x){if(!x.__s){x.__s=1;x.playbackRate=x.playbackRate/S}});requestAnimationFrame(adj)}requestAnimationFrame(adj)})(${SLOW});` });
+    handlers['Runtime.consoleAPICalled'] = p => { if (p.type === 'error' || p.type === 'log') console.log('[page]', ((Date.now()-T0)/1000).toFixed(1), p.args.map(a => a.value ?? a.description).join(' ')); };
+    handlers['Runtime.exceptionThrown'] = p => console.log('[page exc]', p.exceptionDetails.exception?.description || p.exceptionDetails.text);
+
+    await send('Page.navigate', { url: `http://127.0.0.1:${PORT}/story.html` });
+    for (let i = 0; i < 100; i++) { await sleep(150); if (await evaluate("typeof window.__play === 'function'").catch(() => false)) break; }
+    await sleep(800);
+
+    await rm(FRAMES, { recursive: true, force: true }); await mkdir(FRAMES, { recursive: true });
+    const frames = []; const writes = [];
+    handlers['Page.screencastFrame'] = p => {
+        send('Page.screencastFrameAck', { sessionId: p.sessionId }).catch(() => {});
+        const name = 'f' + String(frames.length).padStart(6, '0') + '.jpg';
+        frames.push({ name, t: p.metadata.timestamp });
+        writes.push(writeFile(join(FRAMES, name), Buffer.from(p.data, 'base64')));
+    };
+    await send('Page.startScreencast', { format: 'jpeg', quality: 92, maxWidth: W * DPR, maxHeight: H * DPR, everyNthFrame: 1 });
+    const t0 = Date.now();
+    const result = await evaluate('window.__play()');
+    await sleep(300 * SLOW);
+    const stopAt = Date.now() / 1000;
+    await send('Page.stopScreencast');
+    await Promise.all(writes);
+    const secs = (Date.now() - t0) / 1000;
+    console.log(`scene: ${result}, ${frames.length} frames in ${secs.toFixed(1)}s real = ${(frames.length / secs * SLOW).toFixed(1)} fps after speed-up, video ≈ ${(secs / SLOW).toFixed(1)}s`);
+    ws.close();
+
+    // concat list with real per-frame durations, sped up by SLOW
+    let list = '';
+    for (let i = 0; i < frames.length; i++) {
+        const d = i + 1 < frames.length ? (frames[i + 1].t - frames[i].t) : Math.max(0.5, stopAt - frames[i].t);
+        list += `file '${frames[i].name}'\nduration ${(d / SLOW).toFixed(6)}\n`;
+    }
+    list += `file '${frames[frames.length - 1].name}'\n`;
+    await writeFile(join(FRAMES, 'list.txt'), list);
+    const ff = spawnSync(FFMPEG, ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', 'list.txt',
+        '-vf', 'fps=30,scale=1080:1920:flags=lanczos,format=yuv420p', '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-movflags', '+faststart', OUT], { cwd: FRAMES, stdio: 'inherit' });
+    if (ff.status !== 0) throw new Error('ffmpeg failed');
+
+    // audio: the narration track + the two-part score (sad until the nephew, lifts at MIRAI)
+    const total = (Math.max(stopAt, frames[frames.length - 1].t + 0.5) - frames[0].t) / SLOW;
+    const music = join(HERE, 'music.wav');
+    const pm = spawnSync(PY, [join(HERE, '..', 'demo_video', 'make_promo_music.py'), String(TL.lines[13].start - 0.6), String(TL.lines[14].start), total.toFixed(3), music], { stdio: 'inherit' });
+    if (pm.status !== 0) throw new Error('music failed ' + pm.status + ' ' + pm.error + ' ' + PY);
+    const silent = OUT.replace(/\.mp4$/, '.silent.mp4');
+    const { renameSync } = await import('node:fs'); await rm(silent, { force: true }); renameSync(OUT, silent);
+    const fc = `[1:a]volume=1.5,asplit=2[vo][sc];[2:a]atrim=0:${total.toFixed(2)},volume=0.5,afade=t=out:st=${(total - 2.5).toFixed(2)}:d=2.5[bg];[bg][sc]sidechaincompress=threshold=0.025:ratio=8:attack=40:release=500[duck];[duck][vo]amix=inputs=2:normalize=0,alimiter=limit=0.95[a]`;
+    const fa = spawnSync(FFMPEG, ['-y', '-loglevel', 'error', '-i', silent, '-i', join(HERE, 'narration.wav'), '-i', music, '-filter_complex', fc, '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', OUT], { stdio: 'inherit' });
+    if (fa.status !== 0) throw new Error('audio mix failed');
+    await rm(silent, { force: true });
+} finally {
+    chrome.kill(); server.close();
+}

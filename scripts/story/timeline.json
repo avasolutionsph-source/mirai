@@ -1,0 +1,1029 @@
+{
+ "total": 84.59,
+ "lines": [
+  {
+   "i": 0,
+   "text": "Three years ago, Liza opened her dream caf\u00e9!",
+   "start": 0.6,
+   "dur": 3.078,
+   "words": [
+    {
+     "t": 0.753,
+     "w": "Three"
+    },
+    {
+     "t": 0.918,
+     "w": "years"
+    },
+    {
+     "t": 1.142,
+     "w": "ago"
+    },
+    {
+     "t": 1.874,
+     "w": "Liza"
+    },
+    {
+     "t": 2.239,
+     "w": "opened"
+    },
+    {
+     "t": 2.522,
+     "w": "her"
+    },
+    {
+     "t": 2.605,
+     "w": "dream"
+    },
+    {
+     "t": 3.029,
+     "w": "caf\u00e9"
+    }
+   ]
+  },
+  {
+   "i": 1,
+   "text": "The plan? Finally... be her own boss.",
+   "start": 3.978,
+   "dur": 2.535,
+   "words": [
+    {
+     "t": 4.072,
+     "w": "The"
+    },
+    {
+     "t": 4.131,
+     "w": "plan"
+    },
+    {
+     "t": 4.909,
+     "w": "Finally"
+    },
+    {
+     "t": 5.57,
+     "w": "be"
+    },
+    {
+     "t": 5.688,
+     "w": "her"
+    },
+    {
+     "t": 5.794,
+     "w": "own"
+    },
+    {
+     "t": 5.924,
+     "w": "boss"
+    }
+   ]
+  },
+  {
+   "i": 2,
+   "text": "But here's the thing. She opened at six in the morning...",
+   "start": 7.313,
+   "dur": 2.77,
+   "words": [
+    {
+     "t": 7.399,
+     "w": "But"
+    },
+    {
+     "t": 7.473,
+     "w": "here's"
+    },
+    {
+     "t": 7.779,
+     "w": "the"
+    },
+    {
+     "t": 7.852,
+     "w": "thing"
+    },
+    {
+     "t": 8.637,
+     "w": "She"
+    },
+    {
+     "t": 8.808,
+     "w": "opened"
+    },
+    {
+     "t": 9.041,
+     "w": "at"
+    },
+    {
+     "t": 9.127,
+     "w": "six"
+    },
+    {
+     "t": 9.556,
+     "w": "in"
+    },
+    {
+     "t": 9.617,
+     "w": "the"
+    },
+    {
+     "t": 9.666,
+     "w": "morning"
+    }
+   ]
+  },
+  {
+   "i": 3,
+   "text": "and closed at eleven at night. Every. Single. Day.",
+   "start": 10.383,
+   "dur": 3.672,
+   "words": [
+    {
+     "t": 10.474,
+     "w": "and"
+    },
+    {
+     "t": 10.552,
+     "w": "closed"
+    },
+    {
+     "t": 10.891,
+     "w": "at"
+    },
+    {
+     "t": 10.956,
+     "w": "eleven"
+    },
+    {
+     "t": 11.268,
+     "w": "at"
+    },
+    {
+     "t": 11.372,
+     "w": "night"
+    },
+    {
+     "t": 12.18,
+     "w": "Every"
+    },
+    {
+     "t": 12.974,
+     "w": "Single"
+    },
+    {
+     "t": 13.82,
+     "w": "Day"
+    }
+   ]
+  },
+  {
+   "i": 4,
+   "text": "Then at midnight, she counts the cash. Again.",
+   "start": 14.355,
+   "dur": 3.278,
+   "words": [
+    {
+     "t": 14.457,
+     "w": "Then"
+    },
+    {
+     "t": 14.584,
+     "w": "at"
+    },
+    {
+     "t": 14.686,
+     "w": "midnight"
+    },
+    {
+     "t": 15.49,
+     "w": "she"
+    },
+    {
+     "t": 15.745,
+     "w": "counts"
+    },
+    {
+     "t": 16.077,
+     "w": "the"
+    },
+    {
+     "t": 16.153,
+     "w": "cash"
+    },
+    {
+     "t": 17.174,
+     "w": "Again"
+    }
+   ]
+  },
+  {
+   "i": 5,
+   "text": "Sales: eight thousand four hundred fifty pesos. But the drawer? Only seven thousand two hundred.",
+   "start": 17.933,
+   "dur": 6.215,
+   "words": [
+    {
+     "t": 18.015,
+     "w": "Sales"
+    },
+    {
+     "t": 18.959,
+     "w": "eight"
+    },
+    {
+     "t": 19.112,
+     "w": "thousand"
+    },
+    {
+     "t": 19.548,
+     "w": "four"
+    },
+    {
+     "t": 19.808,
+     "w": "hundred"
+    },
+    {
+     "t": 20.044,
+     "w": "fifty"
+    },
+    {
+     "t": 20.386,
+     "w": "pesos"
+    },
+    {
+     "t": 21.412,
+     "w": "But"
+    },
+    {
+     "t": 21.482,
+     "w": "the"
+    },
+    {
+     "t": 21.529,
+     "w": "drawer"
+    },
+    {
+     "t": 22.378,
+     "w": "Only"
+    },
+    {
+     "t": 22.626,
+     "w": "seven"
+    },
+    {
+     "t": 22.968,
+     "w": "thousand"
+    },
+    {
+     "t": 23.487,
+     "w": "two"
+    },
+    {
+     "t": 23.723,
+     "w": "hundred"
+    }
+   ]
+  },
+  {
+   "i": 6,
+   "text": "So where did the money go? She had no idea.",
+   "start": 24.447,
+   "dur": 2.766,
+   "words": [
+    {
+     "t": 24.554,
+     "w": "So"
+    },
+    {
+     "t": 24.713,
+     "w": "where"
+    },
+    {
+     "t": 24.793,
+     "w": "did"
+    },
+    {
+     "t": 24.899,
+     "w": "the"
+    },
+    {
+     "t": 24.966,
+     "w": "money"
+    },
+    {
+     "t": 25.232,
+     "w": "go"
+    },
+    {
+     "t": 26.163,
+     "w": "She"
+    },
+    {
+     "t": 26.282,
+     "w": "had"
+    },
+    {
+     "t": 26.429,
+     "w": "no"
+    },
+    {
+     "t": 26.628,
+     "w": "idea"
+    }
+   ]
+  },
+  {
+   "i": 7,
+   "text": "Next morning? Her cashier is late.",
+   "start": 28.013,
+   "dur": 2.359,
+   "words": [
+    {
+     "t": 28.096,
+     "w": "Next"
+    },
+    {
+     "t": 28.285,
+     "w": "morning"
+    },
+    {
+     "t": 29.004,
+     "w": "Her"
+    },
+    {
+     "t": 29.086,
+     "w": "cashier"
+    },
+    {
+     "t": 29.9,
+     "w": "is"
+    },
+    {
+     "t": 30.03,
+     "w": "late"
+    }
+   ]
+  },
+  {
+   "i": 8,
+   "text": "The day after? Absent. No text. No call.",
+   "start": 30.672,
+   "dur": 3.396,
+   "words": [
+    {
+     "t": 30.766,
+     "w": "The"
+    },
+    {
+     "t": 30.825,
+     "w": "day"
+    },
+    {
+     "t": 31.037,
+     "w": "after"
+    },
+    {
+     "t": 31.78,
+     "w": "Absent"
+    },
+    {
+     "t": 32.559,
+     "w": "No"
+    },
+    {
+     "t": 32.712,
+     "w": "text"
+    },
+    {
+     "t": 33.596,
+     "w": "No"
+    },
+    {
+     "t": 33.738,
+     "w": "call"
+    }
+   ]
+  },
+  {
+   "i": 9,
+   "text": "So guess who's running the counter... Liza. Again.",
+   "start": 34.368,
+   "dur": 2.936,
+   "words": [
+    {
+     "t": 34.462,
+     "w": "So"
+    },
+    {
+     "t": 34.627,
+     "w": "guess"
+    },
+    {
+     "t": 34.852,
+     "w": "who's"
+    },
+    {
+     "t": 35.017,
+     "w": "running"
+    },
+    {
+     "t": 35.217,
+     "w": "the"
+    },
+    {
+     "t": 35.288,
+     "w": "counter"
+    },
+    {
+     "t": 36.054,
+     "w": "Liza"
+    },
+    {
+     "t": 36.892,
+     "w": "Again"
+    }
+   ]
+  },
+  {
+   "i": 10,
+   "text": "And right in the middle of the rush... the milk runs out!",
+   "start": 37.604,
+   "dur": 3.287,
+   "words": [
+    {
+     "t": 37.697,
+     "w": "And"
+    },
+    {
+     "t": 38.345,
+     "w": "right"
+    },
+    {
+     "t": 38.507,
+     "w": "in"
+    },
+    {
+     "t": 38.553,
+     "w": "the"
+    },
+    {
+     "t": 38.611,
+     "w": "middle"
+    },
+    {
+     "t": 38.831,
+     "w": "of"
+    },
+    {
+     "t": 38.889,
+     "w": "the"
+    },
+    {
+     "t": 38.947,
+     "w": "rush"
+    },
+    {
+     "t": 39.931,
+     "w": "the"
+    },
+    {
+     "t": 40.023,
+     "w": "milk"
+    },
+    {
+     "t": 40.278,
+     "w": "runs"
+    },
+    {
+     "t": 40.556,
+     "w": "out"
+    }
+   ]
+  },
+  {
+   "i": 11,
+   "text": "Customers walk out. And at the end of the month, she asks herself...",
+   "start": 41.191,
+   "dur": 3.997,
+   "words": [
+    {
+     "t": 41.296,
+     "w": "Customers"
+    },
+    {
+     "t": 41.686,
+     "w": "walk"
+    },
+    {
+     "t": 41.986,
+     "w": "out"
+    },
+    {
+     "t": 42.715,
+     "w": "And"
+    },
+    {
+     "t": 42.793,
+     "w": "at"
+    },
+    {
+     "t": 42.871,
+     "w": "the"
+    },
+    {
+     "t": 42.949,
+     "w": "end"
+    },
+    {
+     "t": 43.092,
+     "w": "of"
+    },
+    {
+     "t": 43.132,
+     "w": "the"
+    },
+    {
+     "t": 43.21,
+     "w": "month"
+    },
+    {
+     "t": 43.848,
+     "w": "she"
+    },
+    {
+     "t": 44.134,
+     "w": "asks"
+    },
+    {
+     "t": 44.46,
+     "w": "herself"
+    }
+   ]
+  },
+  {
+   "i": 12,
+   "text": "Am I even making money?",
+   "start": 45.489,
+   "dur": 1.125,
+   "words": [
+    {
+     "t": 45.6,
+     "w": "Am"
+    },
+    {
+     "t": 45.683,
+     "w": "I"
+    },
+    {
+     "t": 45.753,
+     "w": "even"
+    },
+    {
+     "t": 45.961,
+     "w": "making"
+    },
+    {
+     "t": 46.267,
+     "w": "money"
+    }
+   ]
+  },
+  {
+   "i": 13,
+   "text": "Then one day, her nephew shows her something.",
+   "start": 47.414,
+   "dur": 2.843,
+   "words": [
+    {
+     "t": 47.512,
+     "w": "Then"
+    },
+    {
+     "t": 47.745,
+     "w": "one"
+    },
+    {
+     "t": 47.941,
+     "w": "day"
+    },
+    {
+     "t": 48.75,
+     "w": "her"
+    },
+    {
+     "t": 48.835,
+     "w": "nephew"
+    },
+    {
+     "t": 49.375,
+     "w": "shows"
+    },
+    {
+     "t": 49.693,
+     "w": "her"
+    },
+    {
+     "t": 49.779,
+     "w": "something"
+    }
+   ]
+  },
+  {
+   "i": 14,
+   "text": "MIRAI POS! Just four hundred ninety-nine pesos. One time. That's it.",
+   "start": 51.057,
+   "dur": 4.931,
+   "words": [
+    {
+     "t": 51.138,
+     "w": "MIRAI"
+    },
+    {
+     "t": 51.451,
+     "w": "POS"
+    },
+    {
+     "t": 52.342,
+     "w": "Just"
+    },
+    {
+     "t": 52.527,
+     "w": "four"
+    },
+    {
+     "t": 52.747,
+     "w": "hundred"
+    },
+    {
+     "t": 52.99,
+     "w": "ninety-nine"
+    },
+    {
+     "t": 53.765,
+     "w": "pesos"
+    },
+    {
+     "t": 54.83,
+     "w": "One"
+    },
+    {
+     "t": 54.934,
+     "w": "time"
+    },
+    {
+     "t": 55.652,
+     "w": "That's"
+    },
+    {
+     "t": 55.837,
+     "w": "it"
+    }
+   ]
+  },
+  {
+   "i": 15,
+   "text": "Now every order is fast, and the change? Always right.",
+   "start": 56.288,
+   "dur": 3.602,
+   "words": [
+    {
+     "t": 56.378,
+     "w": "Now"
+    },
+    {
+     "t": 56.753,
+     "w": "every"
+    },
+    {
+     "t": 57.026,
+     "w": "order"
+    },
+    {
+     "t": 57.31,
+     "w": "is"
+    },
+    {
+     "t": 57.458,
+     "w": "fast"
+    },
+    {
+     "t": 58.333,
+     "w": "and"
+    },
+    {
+     "t": 58.39,
+     "w": "the"
+    },
+    {
+     "t": 58.447,
+     "w": "change"
+    },
+    {
+     "t": 59.333,
+     "w": "Always"
+    },
+    {
+     "t": 59.606,
+     "w": "right"
+    }
+   ]
+  },
+  {
+   "i": 16,
+   "text": "Every cashier gets their own PIN.",
+   "start": 60.19,
+   "dur": 1.701,
+   "words": [
+    {
+     "t": 60.282,
+     "w": "Every"
+    },
+    {
+     "t": 60.479,
+     "w": "cashier"
+    },
+    {
+     "t": 61.081,
+     "w": "gets"
+    },
+    {
+     "t": 61.255,
+     "w": "their"
+    },
+    {
+     "t": 61.394,
+     "w": "own"
+    },
+    {
+     "t": 61.567,
+     "w": "PIN"
+    }
+   ]
+  },
+  {
+   "i": 17,
+   "text": "At closing, MIRAI tells her exactly what should be in the drawer.",
+   "start": 62.191,
+   "dur": 3.275,
+   "words": [
+    {
+     "t": 62.284,
+     "w": "At"
+    },
+    {
+     "t": 62.365,
+     "w": "closing"
+    },
+    {
+     "t": 63.094,
+     "w": "MIRAI"
+    },
+    {
+     "t": 63.43,
+     "w": "tells"
+    },
+    {
+     "t": 63.673,
+     "w": "her"
+    },
+    {
+     "t": 63.788,
+     "w": "exactly"
+    },
+    {
+     "t": 64.356,
+     "w": "what"
+    },
+    {
+     "t": 64.506,
+     "w": "should"
+    },
+    {
+     "t": 64.714,
+     "w": "be"
+    },
+    {
+     "t": 64.876,
+     "w": "in"
+    },
+    {
+     "t": 64.946,
+     "w": "the"
+    },
+    {
+     "t": 65.015,
+     "w": "drawer"
+    }
+   ]
+  },
+  {
+   "i": 18,
+   "text": "It even warns her before the milk runs out!",
+   "start": 65.767,
+   "dur": 2.35,
+   "words": [
+    {
+     "t": 65.859,
+     "w": "It"
+    },
+    {
+     "t": 65.917,
+     "w": "even"
+    },
+    {
+     "t": 66.149,
+     "w": "warns"
+    },
+    {
+     "t": 66.461,
+     "w": "her"
+    },
+    {
+     "t": 66.646,
+     "w": "before"
+    },
+    {
+     "t": 66.982,
+     "w": "the"
+    },
+    {
+     "t": 67.051,
+     "w": "milk"
+    },
+    {
+     "t": 67.514,
+     "w": "runs"
+    },
+    {
+     "t": 67.815,
+     "w": "out"
+    }
+   ]
+  },
+  {
+   "i": 19,
+   "text": "And she sees her real profit. Every. Single. Day.",
+   "start": 68.416,
+   "dur": 3.714,
+   "words": [
+    {
+     "t": 68.512,
+     "w": "And"
+    },
+    {
+     "t": 68.584,
+     "w": "she"
+    },
+    {
+     "t": 68.753,
+     "w": "sees"
+    },
+    {
+     "t": 69.041,
+     "w": "her"
+    },
+    {
+     "t": 69.222,
+     "w": "real"
+    },
+    {
+     "t": 69.462,
+     "w": "profit"
+    },
+    {
+     "t": 70.339,
+     "w": "Every"
+    },
+    {
+     "t": 71.109,
+     "w": "Single"
+    },
+    {
+     "t": 71.902,
+     "w": "Day"
+    }
+   ]
+  },
+  {
+   "i": 20,
+   "text": "Now? Liza closes at eight... and has dinner with her family.",
+   "start": 72.43,
+   "dur": 3.45,
+   "words": [
+    {
+     "t": 72.53,
+     "w": "Now"
+    },
+    {
+     "t": 73.23,
+     "w": "Liza"
+    },
+    {
+     "t": 73.493,
+     "w": "closes"
+    },
+    {
+     "t": 73.993,
+     "w": "at"
+    },
+    {
+     "t": 74.08,
+     "w": "eight"
+    },
+    {
+     "t": 74.68,
+     "w": "and"
+    },
+    {
+     "t": 74.755,
+     "w": "has"
+    },
+    {
+     "t": 74.98,
+     "w": "dinner"
+    },
+    {
+     "t": 75.193,
+     "w": "with"
+    },
+    {
+     "t": 75.293,
+     "w": "her"
+    },
+    {
+     "t": 75.368,
+     "w": "family"
+    }
+   ]
+  },
+  {
+   "i": 21,
+   "text": "She's the boss again!",
+   "start": 76.18,
+   "dur": 1.05,
+   "words": [
+    {
+     "t": 76.286,
+     "w": "She's"
+    },
+    {
+     "t": 76.451,
+     "w": "the"
+    },
+    {
+     "t": 76.522,
+     "w": "boss"
+    },
+    {
+     "t": 76.876,
+     "w": "again"
+    }
+   ]
+  },
+  {
+   "i": 22,
+   "text": "MIRAI POS. Try the free demo at miraipos dot net!",
+   "start": 78.03,
+   "dur": 3.762,
+   "words": [
+    {
+     "t": 78.112,
+     "w": "MIRAI"
+    },
+    {
+     "t": 78.478,
+     "w": "POS"
+    },
+    {
+     "t": 79.457,
+     "w": "Try"
+    },
+    {
+     "t": 79.645,
+     "w": "the"
+    },
+    {
+     "t": 79.716,
+     "w": "free"
+    },
+    {
+     "t": 79.987,
+     "w": "demo"
+    },
+    {
+     "t": 80.353,
+     "w": "at"
+    },
+    {
+     "t": 80.447,
+     "w": "miraipos"
+    },
+    {
+     "t": 81.214,
+     "w": "dot"
+    },
+    {
+     "t": 81.414,
+     "w": "net"
+    }
+   ]
+  }
+ ]
+}

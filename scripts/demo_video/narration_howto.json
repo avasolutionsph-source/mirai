@@ -1,0 +1,18 @@
+{
+  "voice": "en-PH-RosaNeural",
+  "rate": "+0%",
+  "lines": {
+    "intro":    "Here's how to get MIRAI POS. It only takes a few minutes.",
+    "site":     "Go to miraipos dot net, and click Get MIRAI.",
+    "form":     "Enter your name and email. Your license key will be sent to this email, so use one you can open right now.",
+    "qr":       "A QR Ph code appears. Scan it with GCash, Maya, or any bank app, and pay exactly four hundred ninety-nine pesos.",
+    "key":      "As soon as your payment goes through, your license key shows up right away. Copy it and keep it safe.",
+    "email":    "We also send the key to your email, together with simple steps to get started.",
+    "download": "Next, click Download for Windows to get the installer.",
+    "install":  "Open MIRAI Setup. If Windows shows a blue warning screen, click More info, then Run anyway.",
+    "activate": "When MIRAI opens, enter your email and your license key, then click Activate. You only need internet this one time.",
+    "setup":    "Next, set up your business name and your owner PIN.",
+    "ready":    "And that's it! MIRAI is ready. Start selling, even without internet.",
+    "outro":    "Get MIRAI today at miraipos dot net. Four hundred ninety-nine pesos, one time, with a thirty-day money-back guarantee."
+  }
+}

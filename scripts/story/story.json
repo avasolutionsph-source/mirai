@@ -1,0 +1,30 @@
+{
+  "voice": "en-US-AndrewMultilingualNeural",
+  "rate": "+6%",
+  "gap": 0.3,
+  "lines": [
+    "Three years ago, Liza opened her dream café!",
+    "The plan? Finally... be her own boss.",
+    {"t": "But here's the thing. She opened at six in the morning...", "rate": "+2%"},
+    {"t": "and closed at eleven at night. Every. Single. Day.", "rate": "-4%", "pitch": "-2Hz"},
+    {"t": "Then at midnight, she counts the cash. Again.", "rate": "-2%"},
+    "Sales: eight thousand four hundred fifty pesos. But the drawer? Only seven thousand two hundred.",
+    {"t": "So where did the money go? She had no idea.", "rate": "-6%", "pitch": "-3Hz"},
+    "Next morning? Her cashier is late.",
+    "The day after? Absent. No text. No call.",
+    "So guess who's running the counter... Liza. Again.",
+    {"t": "And right in the middle of the rush... the milk runs out!", "rate": "+8%"},
+    {"t": "Customers walk out. And at the end of the month, she asks herself...", "rate": "-4%"},
+    {"t": "Am I even making money?", "rate": "-10%", "pitch": "-4Hz"},
+    {"t": "Then one day, her nephew shows her something.", "rate": "+2%", "pitch": "+1Hz"},
+    {"t": "MIRAI POS! Just four hundred ninety-nine pesos. One time. That's it.", "rate": "+8%", "pitch": "+3Hz"},
+    {"t": "Now every order is fast, and the change? Always right.", "rate": "+10%", "pitch": "+2Hz"},
+    {"t": "Every cashier gets their own PIN.", "rate": "+8%", "pitch": "+2Hz"},
+    {"t": "At closing, MIRAI tells her exactly what should be in the drawer.", "rate": "+8%", "pitch": "+2Hz"},
+    {"t": "It even warns her before the milk runs out!", "rate": "+8%", "pitch": "+2Hz"},
+    {"t": "And she sees her real profit. Every. Single. Day.", "rate": "+4%", "pitch": "+2Hz"},
+    {"t": "Now? Liza closes at eight... and has dinner with her family.", "rate": "+0%", "pitch": "+1Hz"},
+    {"t": "She's the boss again!", "rate": "+6%", "pitch": "+3Hz"},
+    {"t": "MIRAI POS. Try the free demo at miraipos dot net!", "rate": "+6%", "pitch": "+2Hz"}
+  ]
+}

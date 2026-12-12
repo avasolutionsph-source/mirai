@@ -1,0 +1,21 @@
+{
+  "voice": "en-PH-RosaNeural",
+  "rate": "+2%",
+  "lines": {
+    "p1":   "You own a café. So why does it feel like you work for it?",
+    "p2":   "You open. You close. And you count the cash until midnight.",
+    "p3":   "You take care of your staff. But somehow, the drawer always comes up short.",
+    "p4":   "Someone's late again. Someone didn't show up. And you're behind the counter, again.",
+    "p5":   "The café was full all day. But are you really making money? You're not even sure.",
+    "turn": "You don't need more people. You need a system.",
+    "intro":"This is MIRAI POS. Just four hundred ninety-nine pesos, but it's like hiring a whole team.",
+    "r1":   "A cashier that never gets the change wrong.",
+    "r2":   "A manager that watches every peso. Every cashier has their own PIN, and voids need yours.",
+    "r3":   "A stock clerk that tracks every ingredient, and warns you before you run out.",
+    "r4":   "And a financial assistant that shows your real profit, every single day.",
+    "r5":   "Cashier absent? Anyone on your team can learn MIRAI in minutes.",
+    "boss": "Stop working for your café. Be the boss again.",
+    "offer":"MIRAI POS. Four ninety-nine, one time. No monthly fees. Works even without internet.",
+    "cta":  "Try the free demo today, at miraipos dot net."
+  }
+}

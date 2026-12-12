@@ -1,0 +1,24 @@
+{
+  "voice": "en-PH-RosaNeural",
+  "rate": "+0%",
+  "lines": {
+    "intro":  "This is MIRAI POS — a simple, offline point-of-sale system for cafés and restaurants. All for just four hundred ninety-nine pesos.",
+    "dash":   "The Dashboard shows your sales, expenses, and profit at a glance — for today, this week, or the whole month.",
+    "drawer": "Before selling, open the cash drawer and enter your starting change fund.",
+    "order":  "Just tap a product and choose its size. You can also adjust the quantity.",
+    "note":   "Add notes for the kitchen, like less sugar.",
+    "dine":   "Choose dine-in, takeout, or delivery, and enter the table number.",
+    "disc":   "Senior citizen or PWD? Apply the twenty percent discount with a single tap.",
+    "cash":   "For cash payments, the change is computed automatically. And the sale is done!",
+    "gcash":  "MIRAI also accepts GCash, Maya, and bank transfers, with a reference number for easy checking.",
+    "tx":     "Every sale is saved in Transactions. Reprint receipts anytime — and voids need the owner's PIN.",
+    "inv":    "Inventory is deducted automatically based on each recipe, with alerts when stock runs low.",
+    "prod":   "In Products, set up your menu — prices, sizes, costs, and recipes.",
+    "exp":    "Record your expenses, even the ones paid from the cash drawer.",
+    "cashdr": "The Cash Drawer tells you exactly how much should be inside — no shortages, no surprises.",
+    "rep":    "Reports show your sales, costs, and profit — ready to print or export to Excel.",
+    "users":  "The owner and each cashier get their own PIN.",
+    "set":    "And in Settings, you can back up and restore your data anytime.",
+    "outro":  "MIRAI POS. Works offline, with no monthly fees. Visit miraipos dot net."
+  }
+}
