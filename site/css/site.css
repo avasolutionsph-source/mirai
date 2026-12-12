@@ -168,6 +168,18 @@ h1, h2, h3 { letter-spacing: -.02em; line-height: 1.15; }
 .pay-status { display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 700; }
 .spin { width: 18px; height: 18px; border: 3px solid var(--line); border-top-color: var(--red); border-radius: 50%; animation: sp 0.8s linear infinite; }
 @keyframes sp { to { transform: rotate(360deg); } }
+/* Paying on the same phone: save QR -> open the wallet app (no second device needed) */
+.pay-phone > p.muted { margin-bottom: 10px; }
+.pay-phone .btn { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.pay-phone .n { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: rgba(255, 255, 255, .22); font-size: 14px; font-weight: 800; }
+.pay-s2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; margin-top: 10px; opacity: .45; transition: opacity .25s; }
+.pay-s2 .btn { width: auto; padding: 0 12px; }
+.qr-saved .pay-s2 { opacity: 1; }
+.qr-saved .pay-s1 { background: #1f7a3f; }
+.qr-saved .pay-s1 .n { font-size: 0; }
+.qr-saved .pay-s1 .n::after { content: "✓"; font-size: 15px; }
+.pay-how { margin: 12px 0 4px !important; line-height: 1.45; }
+.on-phone .qr-box { width: 168px; height: 168px; margin: 12px auto 10px; }
 .pay-meta { display: flex; justify-content: space-between; font-size: 14px; color: var(--muted); margin: 14px 0 4px; }
 #devPay { margin-top: 12px; border-style: dashed; }
 .done-ic { width: 60px; height: 60px; border-radius: 50%; background: #e8f6ee; color: var(--green); font-size: 34px; font-weight: 900; display: grid; place-items: center; margin: 0 auto 10px; }

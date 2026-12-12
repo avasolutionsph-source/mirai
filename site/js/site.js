@@ -72,10 +72,17 @@
     });
 
     var pollT = null, tickT = null, cur = null;
+    var IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var PHONE = IOS || /Android/i.test(navigator.userAgent);
     function stopPoll() { clearTimeout(pollT); clearInterval(tickT); pollT = tickT = null; }
     function showPay(p) {
         cur = p; step('pay');
         $('#qrImg').src = p.qrImage || '';
+        $('#buyDlg').classList.toggle('on-phone', PHONE);
+        $('#buyDlg').classList.remove('qr-saved');
+        $('.pay-phone').hidden = !PHONE;
+        $$('.pay-desk').forEach(function (n) { n.hidden = PHONE; });
+        $('#payTitle').textContent = PHONE ? 'Pay ₱499 with GCash or Maya' : 'Scan to pay ₱499';
         $('#payStatus').textContent = 'Waiting for your payment…';
         $('#devPay').hidden = !C.DEV;
         stopPoll();
@@ -116,10 +123,32 @@
             var r = document.createRange(); r.selectNodeContents($('#keyBox')); var s = getSelection(); s.removeAllRanges(); s.addRange(r); toast('Key selected — copy it');
         });
     });
-    $('#saveQr').addEventListener('click', function (e) {
-        e.preventDefault();
+    // Saving the QR on a phone: iPhone puts a download in Files (not Photos, where GCash/Maya look), so there the
+    // share sheet's "Save Image" is used; Android saves downloads where the gallery picker sees them.
+    function qrFile() {
+        var m = /^data:([^;,]+);base64,(.*)$/.exec($('#qrImg').src || '');
+        if (!m || typeof File === 'undefined') return null;
+        var b = atob(m[2]), u = new Uint8Array(b.length);
+        for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+        return new File([u], 'MIRAI-payment-QR.png', { type: m[1] });
+    }
+    function saved() { $('#buyDlg').classList.add('qr-saved'); }
+    function saveQr(e) {
+        if (e) e.preventDefault();
+        var f = null; try { f = qrFile(); } catch (x) {}
+        if (IOS && f && navigator.canShare && navigator.canShare({ files: [f] })) {
+            navigator.share({ files: [f] }).then(saved, function () {});
+            return;
+        }
         var a = document.createElement('a'); a.href = $('#qrImg').src; a.download = 'MIRAI-payment-QR.png';
         document.body.appendChild(a); a.click(); a.remove();
+        saved(); toast(IOS ? 'QR saved to Files: open it and tap Share → Save Image' : PHONE ? 'QR saved to your gallery' : 'QR saved');
+    }
+    $('#saveQr').addEventListener('click', saveQr);
+    $('#saveQrBig').addEventListener('click', saveQr);
+    // Back from GCash/Maya: check right away instead of waiting for the next poll.
+    document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible' && cur && pollT && !$('#buyDlg').hidden) { clearTimeout(pollT); poll(); }
     });
     $('#devPay').addEventListener('click', function () {
         fetch(C.API.replace(/\/mirai-license$/, '/dev/pay'), { method: 'POST', body: JSON.stringify({ orderId: cur.orderId }) }).then(function () { toast('Payment simulated'); });

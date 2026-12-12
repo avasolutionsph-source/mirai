@@ -14,7 +14,7 @@
     <meta property="og:description" content="Offline POS for cafés and restaurants. ₱499 one-time, lifetime license.">
     <meta property="og:image" content="img/hero-photo.jpg">
     <link rel="icon" href="img/icon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="css/site.css?v=4">
+    <link rel="stylesheet" href="css/site.css?v=5">
     <script src="js/motion.js?v=1"></script>
 </head>
 <body>
@@ -112,12 +112,21 @@
             </form>
         </div>
         <div class="dlg-step" data-step="pay" hidden>
-            <h3>Scan to pay ₱499</h3>
-            <p class="muted">Open GCash, Maya or your bank app → <b>Scan QR</b> / <b>Pay QR</b> → pay exactly <b>₱499.00</b>.</p>
+            <h3 id="payTitle">Scan to pay ₱499</h3>
+            <p class="muted pay-desk">Open GCash, Maya or your bank app → <b>Scan QR</b> / <b>Pay QR</b> → pay exactly <b>₱499.00</b>.</p>
+            <div class="pay-phone" hidden>
+                <p class="muted">Paying on this phone? Just 2 taps:</p>
+                <button class="btn btn-dark btn-lg block pay-s1" type="button" id="saveQrBig"><span class="n">1</span> Save the QR to your Photos</button>
+                <div class="pay-s2">
+                    <a class="btn btn-red btn-lg" href="gcash://" id="openGcash"><span class="n">2</span> Open GCash</a>
+                    <a class="btn btn-ghost btn-lg" href="paymaya://" id="openMaya">Open Maya</a>
+                </div>
+                <p class="tiny muted pay-how">In the app tap <b>Pay QR</b> or <b>Scan</b> → <b>Upload QR</b> (gallery icon) → pick the saved QR → pay <b>₱499.00</b>. Then come back to this page. Your key appears here by itself.</p>
+            </div>
             <div class="qr-box"><img id="qrImg" alt="QR Ph code for ₱499"></div>
             <div class="pay-status"><span class="spin"></span><span id="payStatus">Waiting for your payment…</span></div>
-            <div class="pay-meta"><span>Code expires in <b id="payTimer">15:00</b></span><a href="#" id="saveQr">Save QR</a></div>
-            <p class="tiny muted">Paying from this phone? Save the QR, then in your app choose “Upload QR” from your gallery. Keep this page open.</p>
+            <div class="pay-meta"><span>Code expires in <b id="payTimer">30:00</b></span><a href="#" id="saveQr">Save QR</a></div>
+            <p class="tiny muted pay-desk">Scan it with your phone. Using a bank app without Scan? Save the QR and choose “Upload QR”. Keep this page open.</p>
             <button class="btn btn-ghost block" id="devPay" hidden>Simulate payment (dev only)</button>
         </div>
         <div class="dlg-step" data-step="expired" hidden>
@@ -152,6 +161,6 @@
 <div class="toast" id="toast" hidden></div>
 <script src="js/config.js?v=1"></script>
 <script src="app/js/brand.js?v=4"></script>
-<script src="js/site.js?v=4"></script>
+<script src="js/site.js?v=5"></script>
 </body>
 </html>

@@ -114,7 +114,7 @@ export function createService(deps) {
     const { db, payments, mailer, sign, now } = deps;
     const payouts = deps.payouts || null;   // refunds: { banks(), send({...}) } — see index.ts
     const cfg = Object.assign({
-        priceCentavos: 49900, maxDevices: 1, maxTransfers: 0, intentTtl: 900,
+        priceCentavos: 49900, maxDevices: 1, maxTransfers: 0, intentTtl: 1800,
         refundDays: 30, refundFeeCentavos: 15000, refundLinkHours: 24,
         appUrl: 'https://mirai.example/app/', siteUrl: 'https://mirai.example/', supportEmail: 'support@mirai.example',
         maxPendingPerHour: 5
